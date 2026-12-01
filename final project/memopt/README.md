@@ -65,7 +65,7 @@ card.
 | v5 | `v5_unroll.cu` | loop unrolling with compile-time sizes | todo |
 | v6 | `v6_double_buffer.cu` | double buffering of the shared-memory tiles | todo |
 
-Shared-memory tiling itself is part B's topic (`cuda_basic/tiled.cu`). It
+Shared-memory tiling itself is part B's topic (`../PartB/tiled.cu`). It
 appears here only because padding needs a tiled kernel; the gain claimed by
 part C for v2 is v2a -> v2b.
 
@@ -98,11 +98,29 @@ void attention_memopt_vX_decode(const float* Q, const float* K,
 make                 # Euler, RTX 4000 Ada (sm_89)
 make ARCH=sm_120     # another GPU: set its compute capability
 ./memopt list                 # names of all versions
+./memopt info                 # GPU, peak FP32 GFLOP/s, DRAM GB/s, L2 size
 ./memopt <version> N d [Nq]   # Nq query rows (default N), N key/value rows
 ```
 
-On Euler (compute nodes only), from this folder: `sbatch run_euler.sh`.
-Profiler counters for some versions, e.g. `sbatch ncu_euler.sh v2b v3`.
+On Euler (compute nodes only), from this folder:
+
+- `sbatch run_euler.sh`: every version on every size in one job (prefill
+  N = 256 ... 8192 and decoding Nq = 1, Nk = 1024 ... 65536, for d = 64
+  and 128), about 1 minute. It prints the node, `./memopt info` and one csv
+  line per run.
+- `sbatch ncu_euler.sh v2b v3`: Nsight Compute counters for the given
+  versions (N = 2048, d = 64).
+
+Figures and tables from the output (Python with matplotlib):
+
+```bash
+python plot.py results/<file>.txt --out figures
+```
+
+writes `figures/ladder.png` (time per stage per version at N = 4096,
+d = 64), `figures/prefill.png` (GFLOP/s vs N) and `figures/decode.png` (time
+vs Nk), and prints the markdown tables of the results section. The raw
+Euler outputs are kept in `results/`.
 
 Output of one run:
 
@@ -128,8 +146,9 @@ csv,v1,4096,4096,64,...
   softmax not counted).
 - **softmax_gbs:** `8 N^2 / softmax time`, i.e. the bandwidth if S were read
   once and written once (the minimum traffic of the softmax stage).
-- **Sizes:** main table N = 4096, d = 64; sweeps N = 256 ... 8192 for d = 64
-  and d = 128; decode shape Nq = 1.
+- **Sizes:** main table N = 4096, d = 64; prefill sweep N = 256 ... 8192
+  for d = 64 and d = 128; decoding Nq = 1 with Nk = 1024, 4096, 16384,
+  65536 (the same sizes as `../baseline/run_compare.sh`).
 
 ## Results (Euler, cc 8.9)
 

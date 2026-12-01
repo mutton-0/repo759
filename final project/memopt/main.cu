@@ -1,5 +1,6 @@
 // Driver for the memopt versions.
 //   ./memopt list               print the names of all versions
+//   ./memopt info               print the GPU and its peak numbers
 //   ./memopt <version> N d [Nq] run one version, Nq query rows (default N)
 //                               against N key/value rows
 // Prints the time of each stage, GFLOP/s and the max error against a CPU
@@ -64,13 +65,39 @@ static void reference_row(const std::vector<float>& Q,
   for (int c = 0; c < d; ++c) out[c] /= sum;
 }
 
+// GPU name and the limits used in the README (peak FP32, DRAM bandwidth, L2).
+static void print_info() {
+  int dev, sms, clock_khz, mem_khz, bus_bits, l2_bytes;
+  cudaDeviceProp prop;
+  CUDA_CHECK(cudaGetDevice(&dev));
+  CUDA_CHECK(cudaGetDeviceProperties(&prop, dev));
+  CUDA_CHECK(cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, dev));
+  CUDA_CHECK(cudaDeviceGetAttribute(&clock_khz, cudaDevAttrClockRate, dev));
+  CUDA_CHECK(cudaDeviceGetAttribute(&mem_khz, cudaDevAttrMemoryClockRate, dev));
+  CUDA_CHECK(
+      cudaDeviceGetAttribute(&bus_bits, cudaDevAttrGlobalMemoryBusWidth, dev));
+  CUDA_CHECK(cudaDeviceGetAttribute(&l2_bytes, cudaDevAttrL2CacheSize, dev));
+  // 128 FP32 lanes per SM (Ada and Blackwell), 2 flops per FMA;
+  // DRAM transfers twice per memory clock
+  const double peak_gflops = 2.0 * 128 * sms * clock_khz / 1e6;
+  const double peak_gbs = 2.0 * mem_khz * (bus_bits / 8) / 1e6;
+  std::printf("gpu %s  cc %d.%d  SMs %d  clock %d MHz\n", prop.name,
+              prop.major, prop.minor, sms, clock_khz / 1000);
+  std::printf("peak_fp32_gflops %.0f  dram_gbs %.0f  l2_mb %.0f\n",
+              peak_gflops, peak_gbs, l2_bytes / 1048576.0);
+}
+
 int main(int argc, char** argv) {
   if (argc == 2 && std::strcmp(argv[1], "list") == 0) {
     for (const Version& v : kVersions) std::printf("%s\n", v.name);
     return 0;
   }
+  if (argc == 2 && std::strcmp(argv[1], "info") == 0) {
+    print_info();
+    return 0;
+  }
   if (argc < 4) {
-    std::printf("usage: %s list | <version> N d [Nq]\n", argv[0]);
+    std::printf("usage: %s list | info | <version> N d [Nq]\n", argv[0]);
     return 1;
   }
   const Version* ver = nullptr;
