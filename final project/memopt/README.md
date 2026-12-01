@@ -10,26 +10,26 @@ compared with the one before it. Each version is its own `.cu` file.
 
 ## Summary (updated with every version)
 
-Euler, RTX 4000 SFF Ada, N = 4096, d = 64, all versions pass (max error
-about 1e-7, limit 1e-4). Details and profiler evidence are in the notes
-per version below.
+Euler, RTX 4000 Ada, N = 4096, d = 64, all versions in one Slurm job, all
+pass (max error about 1e-7, limit 1e-4). Details and profiler evidence are
+in the notes per version below.
 
 | Version | Optimization | Total (ms) | vs previous | vs v0 |
 |---|---|---|---|---|
-| v0 | naive baseline | 24.376 | - | 1.0x |
-| v1 | coalesced access | 3.338 | 7.30x | 7.3x |
-| v2a | shared-memory tiles (no padding) | 4.606 | 0.72x | 5.3x |
-| v2b | + padding of the qk tiles | 3.270 | 1.41x | 7.5x |
-| v3 | float4 (128-bit) loads | pending | | |
+| v0 | naive baseline | 23.524 | - | 1.0x |
+| v1 | coalesced access | 3.003 | 7.83x | 7.8x |
+| v2a | shared-memory tiles (no padding) | 4.510 | 0.67x | 5.2x |
+| v2b | + padding of the qk tiles | 3.162 | 1.43x | 7.4x |
+| v3 | float4 (128-bit) loads | 2.421 | 1.31x | 9.7x |
 
 Main findings so far:
 
-1. **Coalescing (v0 -> v1, 7.3x).** Mapping `threadIdx.x` to the contiguous
+1. **Coalescing (v0 -> v1, 7.8x).** Mapping `threadIdx.x` to the contiguous
    dimension cuts global sectors per request from 32 to 4; the measured
-   gain (7.3x) is close to the predicted 8x.
-2. **Bank conflicts (v2a -> v2b, 1.41x).** Reading a K tile by column
+   gain is close to the predicted 8x.
+2. **Bank conflicts (v2a -> v2b, 1.43x).** Reading a K tile by column
    gives a 32-way conflict (17 wavefronts per shared load instead of 1).
-   One float of padding per row removes all conflicts; qk gets 1.89x
+   One float of padding per row removes all conflicts; qk gets 1.88x
    faster.
 3. **Padding is not free.** Padding a tile that has no conflict (pv) breaks
    16-byte alignment, the compiler loses `LDS.128`, and pv gets slower.
@@ -37,9 +37,21 @@ Main findings so far:
    same hardware on Ada; v1 and v2b both issue 16.78 M load instructions
    in the inner loop. The real cost is load instructions per
    multiply-add, which v3 (float4) and v4 (register blocking) reduce.
-5. **softmax is memory-bound after v1** (259 GB/s of the 280 GB/s peak at
+5. **float4 (v2b -> v3, 1.31x).** qk issues 4x fewer shared-load
+   instructions (16.78 M -> 4.19 M, still no conflicts with 36-float rows)
+   and gets 1.94x faster. softmax and pv barely change at N = 4096 (see 6
+   and v4).
+6. **softmax is memory-bound after v1** (about 90% of the DRAM peak at
    N = 4096); whether S fits in L2 (16.8 MB at N = 2048, 64 MB at
-   N = 4096) decides which limit it hits.
+   N = 4096) decides which limit it hits. float4 only helps softmax when S
+   is in L2 (1.21x at N = 2048, 1.01x at N = 4096).
+
+**Note on the GPUs.** The Euler `instruction` partition has two GPU models
+with the same chip (cc 8.9): RTX 4000 SFF Ada (70 W, 280 GB/s) and RTX 4000
+Ada (130 W, 360 GB/s). Slurm picks one per job, and the run script prints
+which. Times are only compared inside one job. The summary above is the
+latest job with all versions; the notes for v0-v2 were measured on the SFF
+card.
 
 ## Plan
 
@@ -119,11 +131,23 @@ csv,v1,4096,4096,64,...
 - **Sizes:** main table N = 4096, d = 64; sweeps N = 256 ... 8192 for d = 64
   and d = 128; decode shape Nq = 1.
 
-## Results (Euler, RTX 4000 SFF Ada, cc 8.9)
+## Results (Euler, cc 8.9)
 
 N = 4096, d = 64. Each row is "before -> after" for one optimization; the
-speedup is against the row above. All rows come from the same Slurm job
-(job 121247), so they can be compared directly.
+speedup is against the row above. All rows of a table come from the same
+Slurm job, so they can be compared directly.
+
+RTX 4000 Ada (360 GB/s), job with v0-v3:
+
+| Version | qk (ms) | softmax (ms) | pv (ms) | total (ms) | GFLOP/s | speedup vs previous | max err |
+|---|---|---|---|---|---|---|---|
+| v0 | 10.362 | 2.818 | 10.316 | 23.524 | 182.6 | - | 1.2e-07 |
+| v1 | 1.267 | 0.413 | 1.314 | 3.003 | 1430.0 | 7.83x | 9.0e-08 |
+| v2a | 2.865 | 0.413 | 1.227 | 4.510 | 952.4 | 0.67x | 9.0e-08 |
+| v2b | 1.521 | 0.414 | 1.223 | 3.162 | 1358.3 | 1.43x | 9.0e-08 |
+| v3 | 0.785 | 0.409 | 1.221 | 2.421 | 1774.2 | 1.31x | 7.9e-08 |
+
+RTX 4000 SFF Ada (280 GB/s), job 121247 with v0-v2b:
 
 | Version | qk (ms) | softmax (ms) | pv (ms) | total (ms) | GFLOP/s | speedup vs previous | max err |
 |---|---|---|---|---|---|---|---|
@@ -131,7 +155,9 @@ speedup is against the row above. All rows come from the same Slurm job
 | v1 | 1.364 | 0.520 | 1.446 | 3.338 | 1286.6 | 7.30x | 9.0e-08 |
 | v2a | 2.842 | 0.523 | 1.238 | 4.606 | 932.5 | 0.72x | 9.0e-08 |
 | v2b | 1.507 | 0.520 | 1.240 | 3.270 | 1313.6 | 1.41x | 9.0e-08 |
-| v3 | | | | | | | |
+
+The speedups agree between the two cards; the faster card mainly helps the
+memory-bound softmax (360 vs 280 GB/s).
 
 ## Notes per optimization
 
@@ -414,3 +440,50 @@ register blocking, v4), so only its tile loads change.
 Q, K, V) and `Nk % 4 == 0` (rows of S). For other sizes the affected stages
 fall back to the v2b / v1 kernels; all sizes used in this project satisfy
 both.
+
+**Measured** on Euler (RTX 4000 Ada, N = 4096, d = 64, same job as the
+results table), v2b -> v3:
+
+| Stage | v2b (ms) | v3 (ms) | Speedup |
+|---|---|---|---|
+| qk | 1.521 | 0.785 | 1.94x |
+| softmax | 0.414 | 0.409 | 1.01x |
+| pv | 1.223 | 1.221 | 1.00x |
+| total | 3.162 | 2.421 | 1.31x |
+
+**Nsight Compute** (`sbatch ncu_euler.sh v2b v3`, N = 2048, d = 64, first
+call of each kernel):
+
+| Kernel | Metric | v2b | v3 |
+|---|---|---|---|
+| qk | time (us) | 590.1 | 302.1 |
+| qk | all instructions | 36.57 M | 22.87 M |
+| qk | shared-load instructions | 16.78 M | 4.19 M |
+| qk | shared-load wavefronts | 16.78 M | 12.58 M |
+| qk | bank conflicts | 0 | 0 |
+| qk | global load requests / sectors | 524,288 / 2.10 M | 131,072 / 2.10 M |
+| softmax | time (us) | 69.8 | 57.6 |
+| softmax | all instructions | 8.65 M | 5.73 M |
+| softmax | global load / store requests | 393,216 / 262,144 | 98,304 / 65,536 |
+| pv | time (us) | 446.0 | 450.9 |
+| pv | shared-load instructions | 10.49 M | 10.49 M |
+| pv | global load requests / sectors | 524,288 / 2.10 M | 131,072 / 2.10 M |
+
+What the numbers show:
+
+- **qk:** 4x fewer shared-load instructions, as planned, and still 0 bank
+  conflicts with 36-float rows. Each `LDS.128` takes 3 wavefronts on
+  average: 4 for `Ks` (512 bytes, 128 bytes per wavefront, the minimum) and
+  2 for the broadcast `Qs`. So the wavefronts drop only 25%, but the time
+  halves: the kernel was limited by the number of load instructions, not by
+  the bytes moved through shared memory.
+- **Global loads:** 4x fewer requests for the same sectors, i.e. the same
+  bytes in fewer, wider instructions (100% of each sector used before and
+  after).
+- **softmax:** float4 cuts its instructions by 1.5x. At N = 2048 S is in
+  L2 and softmax gets 1.21x faster; at N = 4096 S (64 MB) is read from DRAM
+  at about 90% of peak in both versions (325 -> 329 GB/s), so it cannot get
+  faster.
+- **pv:** the shared-load count of the inner loop is unchanged (10.49 M),
+  and so is the time. Reducing it needs each thread to compute several
+  outputs (register blocking, v4).

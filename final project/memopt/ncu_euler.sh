@@ -15,6 +15,7 @@
 
 module load nvidia/cuda
 cd "$SLURM_SUBMIT_DIR"
+nvidia-smi --query-gpu=name,compute_cap --format=csv,noheader
 make
 
 metrics=gpu__time_duration.sum,smsp__inst_executed.sum
