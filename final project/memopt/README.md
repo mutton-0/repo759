@@ -45,13 +45,17 @@ Main findings so far:
    N = 4096); whether S fits in L2 (16.8 MB at N = 2048, 64 MB at
    N = 4096) decides which limit it hits. float4 only helps softmax when S
    is in L2 (1.21x at N = 2048, 1.01x at N = 4096).
+7. **Decoding (Nq = 1) is a different problem.** With one query row, pv
+   runs on 2 of the 48 SMs and takes 95% of the time; v2 and v3 do not
+   help there (sweep in the results section). The memory optimizations
+   fix how each thread accesses memory, not how many threads there are.
 
 **Note on the GPUs.** The Euler `instruction` partition has two GPU models
 with the same chip (cc 8.9): RTX 4000 SFF Ada (70 W, 280 GB/s) and RTX 4000
 Ada (130 W, 360 GB/s). Slurm picks one per job, and the run script prints
 which. Times are only compared inside one job. The summary above is the
-latest job with all versions; the notes for v0-v2 were measured on the SFF
-card.
+latest job with all versions; the notes for v0-v2 and the full sweep
+(figures) were measured on the SFF card.
 
 ## Plan
 
@@ -106,8 +110,9 @@ On Euler (compute nodes only), from this folder:
 
 - `sbatch run_euler.sh`: every version on every size in one job (prefill
   N = 256 ... 8192 and decoding Nq = 1, Nk = 1024 ... 65536, for d = 64
-  and 128), about 1 minute. It prints the node, `./memopt info` and one csv
-  line per run.
+  and 128), about 2 minutes. It prints the node, `./memopt info`, one csv
+  line per run, and at the end the SM clock range, max power and max
+  temperature while the GPU was busy.
 - `sbatch ncu_euler.sh v2b v3`: Nsight Compute counters for the given
   versions (N = 2048, d = 64).
 
@@ -152,7 +157,9 @@ csv,v1,4096,4096,64,...
 
 ## Results (Euler, cc 8.9)
 
-N = 4096, d = 64. Each row is "before -> after" for one optimization; the
+### Main size, N = 4096, d = 64
+
+Each row is "before -> after" for one optimization; the
 speedup is against the row above. All rows of a table come from the same
 Slurm job, so they can be compared directly.
 
@@ -177,6 +184,88 @@ RTX 4000 SFF Ada (280 GB/s), job 121247 with v0-v2b:
 
 The speedups agree between the two cards; the faster card mainly helps the
 memory-bound softmax (360 vs 280 GB/s).
+
+### Sweep over N, d and the decoding shape
+
+`results/sff_run1.txt`: one job on euler01, RTX 4000 SFF Ada (48 SMs,
+1560 MHz, peak 19.2 TFLOP/s FP32, 280 GB/s DRAM, 40 MB L2, from
+`./memopt info`). All 100 runs pass. Figures from `plot.py`:
+
+![time per stage](figures/ladder.png)
+![prefill GFLOP/s](figures/prefill.png)
+![decoding time](figures/decode.png)
+
+Prefill (Nq = Nk = N), total time in ms:
+
+| N | d = 64: v0 | v1 | v2a | v2b | v3 | d = 128: v0 | v1 | v2a | v2b | v3 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 256 | 0.309 | 0.026 | 0.042 | 0.031 | 0.027 | 0.280 | 0.037 | 0.054 | 0.039 | 0.031 |
+| 512 | 0.808 | 0.058 | 0.094 | 0.062 | 0.049 | 0.872 | 0.103 | 0.156 | 0.146 | 0.084 |
+| 1024 | 2.607 | 0.199 | 0.322 | 0.206 | 0.162 | 2.936 | 0.412 | 0.569 | 0.470 | 0.250 |
+| 2048 | 8.883 | 0.717 | 1.175 | 0.788 | 0.571 | 12.722 | 1.607 | 2.268 | 1.814 | 0.950 |
+| 4096 | 24.052 | 3.345 | 5.393 | 3.762 | 2.816 | 45.770 | 6.994 | 8.923 | 7.970 | 4.406 |
+| 8192 | 103.117 | 16.619 | 18.768 | 14.607 | 12.288 | 194.467 | 30.966 | 33.467 | 24.944 | 19.586 |
+
+Decoding (Nq = 1), total time in ms:
+
+| Nk | d = 64: v0 | v1 | v2a | v2b | v3 | d = 128: v0 | v1 | v2a | v2b | v3 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1024 | 0.099 | 0.036 | 0.061 | 0.057 | 0.055 | 0.102 | 0.035 | 0.069 | 0.061 | 0.058 |
+| 4096 | 0.372 | 0.106 | 0.211 | 0.200 | 0.193 | 0.382 | 0.101 | 0.235 | 0.212 | 0.206 |
+| 16384 | 1.464 | 0.392 | 0.811 | 0.769 | 0.741 | 1.500 | 0.371 | 0.899 | 0.814 | 0.793 |
+| 65536 | 7.492 | 3.389 | 3.269 | 3.103 | 2.953 | 9.366 | 3.509 | 4.052 | 3.722 | 3.562 |
+
+What the sweep shows:
+
+- **v3 is the fastest prefill version at every size from N = 512 on**, for
+  both d. Against v0 it is 8.5x (d = 64) and 10.4x (d = 128) faster at
+  N = 4096. The gain of v3 over v1 is larger for d = 128 (1.59x vs 1.19x
+  at N = 4096): qk does twice the work per element of S, so the part that
+  v3 speeds up is a larger share.
+- **Still far from the peak.** The best v3 point is 1880 GFLOP/s (d = 64)
+  and 2260 GFLOP/s (d = 128) at N = 2048, about 10-12% of the 19.2
+  TFLOP/s FP32 peak. The matrix products are limited by load instructions,
+  not by arithmetic (v2 and v3 notes), which is what v4 addresses.
+- **GFLOP/s drops after N = 2048 for every version: S leaves the L2.**
+  S is 16.8 MB at N = 2048 (fits in the 40 MB L2) and 64 MB at N = 4096
+  (does not). The softmax of v3 takes 0.035 ms at N = 2048 and 0.513 ms
+  at N = 4096: 14.7x longer for 4x the data, because it now runs at DRAM
+  speed (262 GB/s counting one read and one write, 93% of 280 GB/s).
+- **softmax becomes a larger share as the products get faster:** 13% of
+  the time in v0, 18% in v3 at N = 4096. It is already at the DRAM limit,
+  so the only way to remove it is not to write S to memory at all (the
+  fused kernel of part D).
+- **Decoding (Nq = 1) does not benefit from v2 and v3.** At Nk = 65536,
+  d = 64, pv takes 2.82 of v3's 2.95 ms (95%), and the GPU reaches about
+  6 GFLOP/s. pv launches d / 32 = 2 blocks, so only 2 of the 48 SMs work;
+  each block also computes all 32 query rows of its tile although only
+  one is real (one 32-key tile takes about 1.4 us, ~2150 cycles, on one
+  SM). For v0 the problem is the softmax instead (5.70 of 7.49 ms), with
+  one thread walking the whole row.
+- **In decoding v1 is the fastest version up to Nk = 16384** (1.9x faster
+  than v3), because its pv threads outside the single query row return
+  at once instead of computing a zero tile. At Nk = 65536 v1's pv
+  suddenly gets 8.9x slower for 4x the keys; we have not explained this
+  yet (step 9, prefill vs decoding).
+
+**Reproducibility.** Two jobs on the same GPU model (RTX 4000 SFF Ada),
+N = 4096, d = 64, total ms:
+
+| Version | job 121247 | sweep run 1 | Difference |
+|---|---|---|---|
+| v0 | 24.376 | 24.052 | -1% |
+| v1 | 3.338 | 3.345 | 0% |
+| v2a | 4.606 | 5.393 | +17% |
+| v2b | 3.270 | 3.762 | +15% |
+
+v0 and v1 repeat within 1%, but the tiled kernels of v2 (both qk and pv)
+were 15-20% slower in the sweep, which is why v2b is behind v1 in this
+run and ahead in job 121247. The SFF card has a 70 W power limit, so one
+possible cause is a lower clock under load; `run_euler.sh` now logs the
+SM clock and power during the job (last line of its output) to check
+this. Comparisons are therefore always made inside one job, and repeated
+jobs are combined by `plot.py` as the best time per point (only if they
+come from the same GPU model).
 
 ## Notes per optimization
 

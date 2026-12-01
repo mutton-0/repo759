@@ -1,3 +1,4 @@
 memopt
 memopt-*.out
 memopt-*.err
+clocks-*.csv

@@ -8,6 +8,7 @@ Reads the "csv,..." lines (format of main.cu) and writes
   decode.png   time vs Nk for Nq = 1, one panel per d
 and prints the tables used in README.md. Failed rows are skipped.
 """
+import os
 import sys
 from collections import defaultdict
 
@@ -31,9 +32,13 @@ plt.rcParams.update({
 
 
 def read(files):
-    rows = {}
+    """Best time of every (version, Nq, Nk, d) and the GPU name. All files
+    must come from the same GPU model (Euler has two, see README)."""
+    rows, gpus = {}, set()
     for fn in files:
         for line in open(fn):
+            if line.startswith("gpu "):
+                gpus.add(line.split("  ")[0][4:])
             p = line.strip().split(",")
             if p[0] != "csv" or len(p) < 12 or p[11] != "PASS":
                 continue
@@ -42,7 +47,9 @@ def read(files):
                          map(float, p[5:10])))
             if key not in rows or r["total"] < rows[key]["total"]:
                 rows[key] = r  # best over repeated runs
-    return rows
+    if len(gpus) > 1:
+        sys.exit("files come from different GPUs: " + ", ".join(sorted(gpus)))
+    return rows, gpus.pop() if gpus else ""
 
 
 def versions_in(rows):
@@ -54,7 +61,12 @@ def color(v):
     return COLORS[VERSIONS.index(v)]
 
 
-def ladder(rows, out, N=4096, d=64):
+def label_gpu(fig, gpu):
+    fig.text(0.99, 0.01, gpu, ha="right", va="bottom", fontsize=7,
+             color=MUTED)
+
+
+def ladder(rows, out, gpu, N=4096, d=64):
     vs = [v for v in versions_in(rows) if (v, N, N, d) in rows]
     if not vs:
         return
@@ -78,10 +90,11 @@ def ladder(rows, out, N=4096, d=64):
     ax.grid(axis="x", visible=False)
     ax.legend(loc="upper right")
     fig.tight_layout()
+    label_gpu(fig, gpu)
     fig.savefig(f"{out}/ladder.png")
 
 
-def panels(rows, out, name, decode):
+def panels(rows, out, gpu, name, decode):
     ds = sorted({k[3] for k in rows})
     fig, axes = plt.subplots(1, len(ds), figsize=(5.0 * len(ds), 3.8),
                              squeeze=False)
@@ -107,7 +120,8 @@ def panels(rows, out, name, decode):
             ax.set_title(f"Prefill, d = {d}", color=INK)
     handles, labels = axes[0][0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", ncol=len(labels))
-    fig.tight_layout(rect=(0, 0, 1, 0.92))
+    fig.tight_layout(rect=(0, 0.02, 1, 0.92))
+    label_gpu(fig, gpu)
     fig.savefig(f"{out}/{name}.png")
 
 
@@ -134,14 +148,14 @@ def main():
         i = args.index("--out")
         out = args[i + 1]
         del args[i:i + 2]
-    rows = read(args)
+    rows, gpu = read(args)
     if not rows:
         sys.exit("no PASS csv lines found")
-    import os
     os.makedirs(out, exist_ok=True)
-    ladder(rows, out)
-    panels(rows, out, "prefill", decode=False)
-    panels(rows, out, "decode", decode=True)
+    print(gpu)
+    ladder(rows, out, gpu)
+    panels(rows, out, gpu, "prefill", decode=False)
+    panels(rows, out, gpu, "decode", decode=True)
     for d in sorted({k[3] for k in rows}):
         table(rows, d, decode=False)
         table(rows, d, decode=True)
