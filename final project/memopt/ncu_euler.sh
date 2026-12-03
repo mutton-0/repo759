@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Submit from the memopt directory:  sbatch ncu_euler.sh v0 v1
+# Submit from the memopt directory:  sbatch ncu_euler.sh v3 v4a v4b v4c
 # Nsight Compute counters for the first call of each given version
 # (N = 2048, d = 64): global sectors per request, bytes used per sector,
 # DRAM traffic, shared-memory bank conflicts and shared-load wavefronts per
-# shared-load instruction (1 = no conflict, 32 = 32-way), one block per kernel.
+# shared-load instruction (1 = no conflict, 32 = 32-way), FFMA count, and
+# the launch / occupancy sections (registers, shared memory, waves,
+# theoretical and achieved occupancy), one block per kernel.
 #SBATCH -p instruction
 #SBATCH -J memopt-ncu
 #SBATCH -n 1
@@ -29,8 +31,10 @@ metrics+=,dram__bytes_read.sum,dram__bytes_write.sum
 metrics+=,l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_ld.sum
 metrics+=,smsp__inst_executed_op_shared_ld.sum
 metrics+=,l1tex__data_pipe_lsu_wavefronts_mem_shared_op_ld.sum
+metrics+=,smsp__sass_thread_inst_executed_op_ffma_pred_on.sum
 
 for v in "$@"; do
   echo "===== $v"
-  ncu --metrics "$metrics" --launch-count 4 ./memopt "$v" 2048 64
+  ncu --metrics "$metrics" --section LaunchStats --section Occupancy \
+    --launch-count 4 ./memopt "$v" 2048 64
 done

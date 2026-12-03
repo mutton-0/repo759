@@ -21,6 +21,7 @@ in the notes per version below.
 | v2a | shared-memory tiles (no padding) | 4.510 | 0.67x | 5.2x |
 | v2b | + padding of the qk tiles | 3.162 | 1.43x | 7.4x |
 | v3 | float4 (128-bit) loads | 2.421 | 1.31x | 9.7x |
+| v4a/b/c | register blocking (2x2 / 4x4 / 8x8 per thread) | pending | | |
 
 Main findings so far:
 
@@ -65,9 +66,13 @@ latest job with all versions; the notes for v0-v2 and the full sweep
 | v1 | `v1_coalesced.cu` | coalescing: thread index walks the contiguous dimension | done |
 | v2a / v2b | `v2_smem_pad.cu` | shared-memory tiles without / with padding (bank conflicts) | done |
 | v3 | `v3_float4.cu` | `float4` vectorized loads | done |
-| v4 | `v4_regblock.cu` | register blocking (each thread computes a small tile) | todo |
-| v5 | `v5_unroll.cu` | loop unrolling with compile-time sizes | todo |
+| v4a / v4b / v4c | `v4_regblock.cu` | register blocking: each thread computes 2 x 2 / 4 x 4 / 8 x 8 outputs | done |
 | v6 | `v6_double_buffer.cu` | double buffering of the shared-memory tiles | todo |
+
+Loop unrolling (planned as v5) is not a separate version: the inner loops
+of v2-v3 have compile-time trip counts and are already unrolled by the
+compiler, and in v4 full unrolling is required anyway (`#pragma unroll`
+over the register arrays, see the v4 notes).
 
 Shared-memory tiling itself is part B's topic (`../PartB/tiled.cu`). It
 appears here only because padding needs a tiled kernel; the gain claimed by
@@ -113,8 +118,9 @@ On Euler (compute nodes only), from this folder:
   and 128), about 2 minutes. It prints the node, `./memopt info`, one csv
   line per run, and at the end the SM clock range, max power and max
   temperature while the GPU was busy.
-- `sbatch ncu_euler.sh v2b v3`: Nsight Compute counters for the given
-  versions (N = 2048, d = 64).
+- `sbatch ncu_euler.sh v3 v4a v4b v4c`: Nsight Compute counters for the
+  given versions (N = 2048, d = 64), including registers per thread,
+  shared memory per block and theoretical / achieved occupancy.
 
 Figures and tables from the output (Python with matplotlib):
 
@@ -123,8 +129,10 @@ python plot.py results/<file>.txt --out figures
 ```
 
 writes `figures/ladder.png` (time per stage per version at N = 4096,
-d = 64), `figures/prefill.png` (GFLOP/s vs N) and `figures/decode.png` (time
-vs Nk), and prints the markdown tables of the results section. The raw
+d = 64), `figures/prefill.png` (GFLOP/s vs N), `figures/decode.png` (time
+vs Nk) and `figures/roofline.png`, and prints the markdown tables of the
+results section. Several outputs of the same GPU model can be given; the
+best time per point is used. The raw
 Euler outputs are kept in `results/`.
 
 Output of one run:
@@ -145,8 +153,10 @@ csv,v1,4096,4096,64,...
   precision. Up to 256 rows spread evenly over the output are checked (all
   rows if Nq <= 256, the first and last row always). Pass if the max absolute
   error is below 1e-4, the team's criterion against PyTorch fp32.
-- **Timing:** CUDA events around each stage; 3 warm-up runs, then the minimum
-  over 10 runs, for each stage and for the total.
+- **Timing:** CUDA events around each stage; untimed warm-up runs until
+  300 ms of GPU time have passed (so the GPU clock has boosted, see
+  "Reproducibility"), then the minimum over 10 runs, for each stage and for
+  the total. Before step 7 the warm-up was 3 runs.
 - **GFLOP/s:** `4 N^2 d / time` (2 N^2 d for QK^T and 2 N^2 d for PV;
   softmax not counted).
 - **softmax_gbs:** `8 N^2 / softmax time`, i.e. the bandwidth if S were read
@@ -248,24 +258,42 @@ What the sweep shows:
   suddenly gets 8.9x slower for 4x the keys; we have not explained this
   yet (step 9, prefill vs decoding).
 
-**Reproducibility.** Two jobs on the same GPU model (RTX 4000 SFF Ada),
-N = 4096, d = 64, total ms:
+### Reproducibility and the GPU clock
 
-| Version | job 121247 | sweep run 1 | Difference |
-|---|---|---|---|
-| v0 | 24.376 | 24.052 | -1% |
-| v1 | 3.338 | 3.345 | 0% |
-| v2a | 4.606 | 5.393 | +17% |
-| v2b | 3.270 | 3.762 | +15% |
+The sweep was run three times on the same node and GPU model (euler01,
+RTX 4000 SFF Ada): `results/sff_run1.txt`, `sff_run2.txt` (job 136787) and
+`sff_run3.txt` (job 136788). N = 4096, d = 64, ms:
 
-v0 and v1 repeat within 1%, but the tiled kernels of v2 (both qk and pv)
-were 15-20% slower in the sweep, which is why v2b is behind v1 in this
-run and ahead in job 121247. The SFF card has a 70 W power limit, so one
-possible cause is a lower clock under load; `run_euler.sh` now logs the
-SM clock and power during the job (last line of its output) to check
-this. Comparisons are therefore always made inside one job, and repeated
-jobs are combined by `plot.py` as the best time per point (only if they
-come from the same GPU model).
+| Version | stage | run 1 | run 2 | run 3 |
+|---|---|---|---|---|
+| v0 | total | 24.05 | 24.57 | 24.13 |
+| v1 | qk / softmax / pv | 1.368 / 0.519 / 1.447 | 1.848 / 0.519 / 1.912 | 1.849 / 0.518 / 1.913 |
+| v2b | qk / softmax / pv | 1.789 / 0.521 / 1.451 | 2.239 / 0.518 / 1.742 | 2.239 / 0.520 / 1.746 |
+| v3 | qk / softmax / pv | 0.889 / 0.513 / 1.410 | 1.137 / 0.513 / 1.751 | 1.140 / 0.511 / 1.753 |
+
+Over all prefill points with N >= 1024, the max/min ratio between the runs
+has a median of 1.25 for qk and 1.20 for pv, but at most 1.011 for the
+softmax at N >= 4096. Runs 2 and 3 log the SM clock while the GPU is busy
+(last line of their output): it moves between 1785 and 2370 MHz, with at
+most 66 W (limit 70 W) and 44 C. So the card is not throttled by power or
+heat; its boost clock simply varies by up to 1.33x, and:
+
+- the kernels limited by on-chip work (qk and pv of v1-v3: load
+  instructions, shared memory, L1) scale with the SM clock, 1.25-1.35x
+  between runs;
+- the kernels limited by DRAM (softmax at N >= 4096) and v0 (mostly
+  memory stalls) do not, within 1-2%.
+
+`./memopt info` reports 1560 MHz (`cudaDevAttrClockRate`), but the card
+runs above it, so the roofline uses the highest clock measured in the job.
+
+A likely part of the cause: each `./memopt` call is a new process that
+starts on an idle GPU, and the old warm-up (3 runs, a few ms at N = 4096)
+is shorter than the time the clock needs to boost. Since step 7 the driver
+warms up for 300 ms of GPU time before timing; the next runs show whether
+this makes the jobs agree. Comparisons are still only made inside one job, and
+`plot.py` combines repeated jobs of the same GPU model by taking the best
+time per point.
 
 ## Notes per optimization
 
@@ -595,3 +623,68 @@ What the numbers show:
 - **pv:** the shared-load count of the inner loop is unchanged (10.49 M),
   and so is the time. Reducing it needs each thread to compute several
   outputs (register blocking, v4).
+
+### v4: register blocking (`v4_regblock.cu`)
+
+After v3 the matrix products still run at 10-12% of the FP32 peak, and the
+notes above show why: every multiply-add needs a load from shared memory
+(v3 qk: 2 `LDS.128` per 4 FMAs). Register blocking makes each thread
+compute T x T outputs instead of one. For every step along the inner
+dimension it loads T values of the Q tile and T values of the K tile into
+registers and does all T^2 products, so every loaded value is used T times.
+
+| Kernel | v3 | v4, T x T outputs per thread |
+|---|---|---|
+| qk | 1 output, 2 `LDS.128` per 4 FMA (0.5 loads/FMA) | rows `ty + 16 m`, columns `tx + 16 n`; 2T `LDS.128` per 4T^2 FMA (1 / 2T) |
+| pv | 1 output, 1 `LDS.128` + 4 `LDS` per 4 FMA (1.25) | rows `ty + 16 m`, 4 consecutive columns; T + 4 `LDS.128` per 16 T FMA |
+
+A block is always 16 x 16 threads; the tile of S is 16T x 16T, the tile of
+O is 16T x 64.
+
+Design points:
+
+- **Which rows a thread owns.** In qk the thread owns rows 16 apart
+  (`ty, ty + 16, ...`), not T neighboring rows. Then the 8 threads that
+  share one 128-bit shared-memory pass read `Ks[tx + 16 n][kk]` from 8
+  neighboring rows, which start in banks 0, 4, ..., 28 with the 36-float
+  rows of v3: no bank conflict. With T neighboring rows per thread the row
+  distance would be 4 T and every row stride that keeps 16-byte alignment
+  gives a conflict.
+- **pv owns columns, not rows of V.** In pv thread `tx` owns the 4
+  consecutive columns `4 tx .. 4 tx + 3` of O, so it reads `Vs[j][4 tx]`
+  and writes O with one `float4` each; the 16 threads of a half warp read
+  256 consecutive bytes.
+- **Unrolling is required.** `acc[T][T]` only lives in registers if every
+  index is known at compile time, so all loops over m and n are
+  `#pragma unroll`; otherwise the array goes to local memory (DRAM). The
+  compiler reports 0 bytes of spill and stack frame for all three T.
+
+**Resources (TA comment: registers, shared memory and parallelism
+compete).** From `nvcc -Xptxas -v` for sm_89; occupancy is the theoretical
+one for Ada (64 K registers, 48 warps, 100 KB shared memory per SM) with
+256-thread blocks; grid for N = 4096, d = 64:
+
+| Kernel | T | Registers / thread | Shared memory / block | Blocks / SM | Occupancy | Blocks in grid | Loads / FMA |
+|---|---|---|---|---|---|---|---|
+| qk | 2 (v4a) | 52 | 9.0 KB | 4 | 67% | 16384 | 0.25 |
+| qk | 4 (v4b) | 56 | 18.0 KB | 4 | 67% | 4096 | 0.125 |
+| qk | 8 (v4c) | 168 | 36.0 KB | 1 | 17% | 1024 | 0.0625 |
+| pv | 2 (v4a) | 48 | 12.5 KB | 5 | 83% | 128 | 0.19 |
+| pv | 4 (v4b) | 56 | 17.0 KB | 4 | 67% | 64 | 0.125 |
+| pv | 8 (v4c) | 75 | 26.0 KB | 3 | 50% | 32 | 0.094 |
+
+The trade-off differs between the two kernels:
+
+- qk produces N^2 outputs, so even with 8 x 8 per thread there are 1024
+  blocks (21 per SM). Larger T means fewer loads per FMA, but at T = 8 the
+  168 registers leave room for only one block (8 warps) per SM.
+- pv produces only N x d outputs (d = 64). With T = 4 there are 64 blocks
+  for 48 SMs, with T = 8 only 32, so 16 SMs get no work at all. For pv a
+  small T keeps the GPU busy, at the cost of more loads per FMA.
+
+So we expect a large T to win in qk and a small T in pv; the Euler results
+decide.
+
+Correctness: all three pass at every size of the sweep and at sizes that
+are not multiples of the tiles (N = 1000, 1001, 333; d = 60; Nq = 3, 7);
+for d = 62 or Nk % 4 != 0 the stages fall back to v3 as in v3.

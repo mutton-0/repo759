@@ -22,6 +22,9 @@
 //   v3  float4 loads/stores; needs d % 4 == 0 (and Nk % 4 == 0 for softmax
 //       and pv), otherwise those stages fall back to v2b / v1. Pointers
 //       must be 16-byte aligned (cudaMalloc pointers are).
+//   v4a v3 + register blocking, 2 x 2 outputs per thread (same limits as v3)
+//   v4b                         4 x 4
+//   v4c                         8 x 8
 
 void attention_memopt_v0(const float* Q, const float* K, const float* V,
                          float* O, int N, int d);
@@ -51,5 +54,21 @@ void attention_memopt_v3(const float* Q, const float* K, const float* V,
 void attention_memopt_v3_decode(const float* Q, const float* K,
                                 const float* V, float* O, int Nq, int Nk,
                                 int d);
+
+void attention_memopt_v4a(const float* Q, const float* K, const float* V,
+                          float* O, int N, int d);
+void attention_memopt_v4a_decode(const float* Q, const float* K,
+                                 const float* V, float* O, int Nq, int Nk,
+                                 int d);
+void attention_memopt_v4b(const float* Q, const float* K, const float* V,
+                          float* O, int N, int d);
+void attention_memopt_v4b_decode(const float* Q, const float* K,
+                                 const float* V, float* O, int Nq, int Nk,
+                                 int d);
+void attention_memopt_v4c(const float* Q, const float* K, const float* V,
+                          float* O, int N, int d);
+void attention_memopt_v4c_decode(const float* Q, const float* K,
+                                 const float* V, float* O, int Nq, int Nk,
+                                 int d);
 
 #endif

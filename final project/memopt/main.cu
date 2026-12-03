@@ -27,15 +27,24 @@ extern const AttentionStages kV1;
 extern const AttentionStages kV2a;
 extern const AttentionStages kV2b;
 extern const AttentionStages kV3;
+extern const AttentionStages kV4a;
+extern const AttentionStages kV4b;
+extern const AttentionStages kV4c;
 static const std::vector<Version> kVersions = {
     {"v0", &kV0},
     {"v1", &kV1},
     {"v2a", &kV2a},
     {"v2b", &kV2b},
     {"v3", &kV3},
+    {"v4a", &kV4a},
+    {"v4b", &kV4b},
+    {"v4c", &kV4c},
 };
 
-static const int kWarmup = 3;
+// Untimed runs until this much GPU time has passed: each run of the program
+// starts on an idle GPU, and its clock needs some time to boost (measured
+// on Euler: 1.8 to 2.4 GHz), so a few warm-up runs are not enough.
+static const float kWarmupMs = 300.0f;
 static const int kRepeat = 10;
 static const double kTolerance = 1e-4;
 static const int kMaxCheckRows = 256;
@@ -133,12 +142,13 @@ int main(int argc, char** argv) {
   float* dS = get_workspace(0, (size_t)Nq * Nk);
 
   // events around each stage; for every stage and for the total we keep the
-  // minimum over kRepeat runs, after kWarmup untimed runs
+  // minimum over kRepeat runs, after kWarmupMs of untimed runs
   cudaEvent_t ev[4];
   for (cudaEvent_t& e : ev) CUDA_CHECK(cudaEventCreate(&e));
   float best[4] = {1e30f, 1e30f, 1e30f, 1e30f};  // qk, softmax, pv, total
   const AttentionStages& s = *ver->stages;
-  for (int r = 0; r < kWarmup + kRepeat; ++r) {
+  float warm_ms = 0.0f;
+  for (int r = 0; r < kRepeat;) {
     CUDA_CHECK(cudaEventRecord(ev[0]));
     s.qk(dQ, dK, dS, Nq, Nk, d);
     CUDA_CHECK(cudaEventRecord(ev[1]));
@@ -148,12 +158,16 @@ int main(int argc, char** argv) {
     CUDA_CHECK(cudaEventRecord(ev[3]));
     CUDA_CHECK(cudaGetLastError());
     CUDA_CHECK(cudaEventSynchronize(ev[3]));
-    if (r < kWarmup) continue;
     float ms[4];
     for (int t = 0; t < 3; ++t)
       CUDA_CHECK(cudaEventElapsedTime(&ms[t], ev[t], ev[t + 1]));
     CUDA_CHECK(cudaEventElapsedTime(&ms[3], ev[0], ev[3]));
+    if (warm_ms < kWarmupMs) {
+      warm_ms += ms[3];
+      continue;
+    }
     for (int t = 0; t < 4; ++t) best[t] = std::min(best[t], ms[t]);
+    ++r;
   }
 
   std::vector<float> O(Q.size());
