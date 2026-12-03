@@ -1,0 +1,12 @@
+job_id=138702
+host=euler04.engr.wisc.edu
+date_utc=2026-12-03T02:12:00Z
+architecture=sm_89 repeats=20
+timing=CUDA events; three kernels; allocation and copies excluded
+nvcc: NVIDIA (R) Cuda compiler driver
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Jul_16_07:30:01_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.48
+Build cuda_13.0.r13.0/compiler.36260728_0
+name, memory.total [MiB], driver_version
+NVIDIA RTX 4000 SFF Ada Generation, 20475 MiB, 580.159.04
