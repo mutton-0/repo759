@@ -1,0 +1,739 @@
+make: 'bench' is up to date.
+make: 'bench_b' is up to date.
+make: 'memopt' is up to date.
+euler04.engr.wisc.edu
+gpu NVIDIA RTX 4000 SFF Ada Generation  cc 8.9  SMs 48  clock 1560 MHz
+peak_fp32_gflops 19169  dram_gbs 280  l2_mb 40
+## prefill
+version cpu_omp  Nq 256  Nk 256  d 64  threads 8
+time_ms total 5.9716
+gflops 2.8
+max_err 9.978e-08 (16 rows checked)  PASS
+csv,cpu_omp,256,256,64,-,-,-,5.9716,2.8,9.978e-08,PASS
+version cpu_serial  Nq 256  Nk 256  d 64  threads 1
+time_ms total 2.1676
+gflops 7.7
+max_err 9.978e-08 (16 rows checked)  PASS
+csv,cpu_serial,256,256,64,-,-,-,2.1676,7.7,9.978e-08,PASS
+version cpu_blocked  Nq 256  Nk 256  d 64  threads 1
+time_ms total 0.8486
+gflops 19.8
+max_err 8.821e-08 (16 rows checked)  PASS
+csv,cpu_blocked,256,256,64,-,-,-,0.8486,19.8,8.821e-08,PASS
+version cpu_blocked_omp  Nq 256  Nk 256  d 64  threads 8
+time_ms total 6.0025
+gflops 2.8
+max_err 8.821e-08 (16 rows checked)  PASS
+csv,cpu_blocked_omp,256,256,64,-,-,-,6.0025,2.8,8.821e-08,PASS
+version torch_naive  Nq 256  Nk 256  d 64  threads 8
+time_ms total 29.9974
+max_err vs cpp 1.490e-07  PASS
+csv,torch_naive,256,256,64,-,-,-,29.9974,0.6,1.490e-07,PASS
+version torch_sdpa  Nq 256  Nk 256  d 64  threads 8
+time_ms total 5.9576
+max_err vs cpp 1.490e-07  PASS
+csv,torch_sdpa,256,256,64,-,-,-,5.9576,2.8,1.490e-07,PASS
+csv,b_naive,256,256,64,-,-,-,0.1229,136.5,1.401e-07,PASS
+csv,b_tiled,256,256,64,-,-,-,0.1065,157.5,1.401e-07,PASS
+csv,b_tiled_warp,256,256,64,-,-,-,0.0214,783.7,8.179e-08,PASS
+version v0  Nq 256  Nk 256  d 64
+time_ms  qk 0.0471  softmax 0.0952  pv 0.0614  total 0.2045
+gflops 82.0  softmax_gbs 5.5
+max_err 1.401e-07 (256 rows checked)  PASS
+csv,v0,256,256,64,0.0471,0.0952,0.0614,0.2045,82.0,1.401e-07,PASS
+version v1  Nq 256  Nk 256  d 64
+time_ms  qk 0.0101  softmax 0.0051  pv 0.0102  total 0.0256
+gflops 655.4  softmax_gbs 102.4
+max_err 8.561e-08 (256 rows checked)  PASS
+csv,v1,256,256,64,0.0101,0.0051,0.0102,0.0256,655.4,8.561e-08,PASS
+version v3  Nq 256  Nk 256  d 64
+time_ms  qk 0.0070  softmax 0.0051  pv 0.0133  total 0.0266
+gflops 630.2  softmax_gbs 102.4
+max_err 8.239e-08 (256 rows checked)  PASS
+csv,v3,256,256,64,0.0070,0.0051,0.0133,0.0266,630.2,8.239e-08,PASS
+version v4b  Nq 256  Nk 256  d 64
+time_ms  qk 0.0061  softmax 0.0051  pv 0.0164  total 0.0286
+gflops 587.1  softmax_gbs 102.4
+max_err 8.239e-08 (256 rows checked)  PASS
+csv,v4b,256,256,64,0.0061,0.0051,0.0164,0.0286,587.1,8.239e-08,PASS
+version v4m  Nq 256  Nk 256  d 64
+time_ms  qk 0.0102  softmax 0.0051  pv 0.0123  total 0.0287
+gflops 585.1  softmax_gbs 102.4
+max_err 8.239e-08 (256 rows checked)  PASS
+csv,v4m,256,256,64,0.0102,0.0051,0.0123,0.0287,585.1,8.239e-08,PASS
+version v6  Nq 256  Nk 256  d 64
+time_ms  qk 0.0102  softmax 0.0051  pv 0.0102  total 0.0264
+gflops 636.3  softmax_gbs 102.4
+max_err 8.239e-08 (256 rows checked)  PASS
+csv,v6,256,256,64,0.0102,0.0051,0.0102,0.0264,636.3,8.239e-08,PASS
+version cpu_omp  Nq 512  Nk 512  d 64  threads 8
+time_ms total 6.0024
+gflops 11.2
+max_err 8.925e-08 (16 rows checked)  PASS
+csv,cpu_omp,512,512,64,-,-,-,6.0024,11.2,8.925e-08,PASS
+version cpu_serial  Nq 512  Nk 512  d 64  threads 1
+time_ms total 8.7599
+gflops 7.7
+max_err 8.925e-08 (16 rows checked)  PASS
+csv,cpu_serial,512,512,64,-,-,-,8.7599,7.7,8.925e-08,PASS
+version cpu_blocked  Nq 512  Nk 512  d 64  threads 1
+time_ms total 3.4679
+gflops 19.4
+max_err 9.670e-08 (16 rows checked)  PASS
+csv,cpu_blocked,512,512,64,-,-,-,3.4679,19.4,9.670e-08,PASS
+version cpu_blocked_omp  Nq 512  Nk 512  d 64  threads 8
+time_ms total 8.9431
+gflops 7.5
+max_err 9.670e-08 (16 rows checked)  PASS
+csv,cpu_blocked_omp,512,512,64,-,-,-,8.9431,7.5,9.670e-08,PASS
+version torch_naive  Nq 512  Nk 512  d 64  threads 8
+time_ms total 0.6411
+max_err vs cpp 1.490e-07  PASS
+csv,torch_naive,512,512,64,-,-,-,0.6411,104.7,1.490e-07,PASS
+version torch_sdpa  Nq 512  Nk 512  d 64  threads 8
+time_ms total 0.2348
+max_err vs cpp 1.565e-07  PASS
+csv,torch_sdpa,512,512,64,-,-,-,0.2348,285.8,1.565e-07,PASS
+csv,b_naive,512,512,64,-,-,-,0.2898,231.6,1.083e-07,PASS
+csv,b_tiled,512,512,64,-,-,-,0.2252,298.0,1.083e-07,PASS
+csv,b_tiled_warp,512,512,64,-,-,-,0.0571,1174.9,1.065e-07,PASS
+version v0  Nq 512  Nk 512  d 64
+time_ms  qk 0.1657  softmax 0.1874  pv 0.1772  total 0.5315
+gflops 126.3  softmax_gbs 11.2
+max_err 1.083e-07 (256 rows checked)  PASS
+csv,v0,512,512,64,0.1657,0.1874,0.1772,0.5315,126.3,1.083e-07,PASS
+version v1  Nq 512  Nk 512  d 64
+time_ms  qk 0.0266  softmax 0.0092  pv 0.0286  total 0.0655
+gflops 1024.0  softmax_gbs 227.6
+max_err 1.127e-07 (256 rows checked)  PASS
+csv,v1,512,512,64,0.0266,0.0092,0.0286,0.0655,1024.0,1.127e-07,PASS
+version v3  Nq 512  Nk 512  d 64
+time_ms  qk 0.0154  softmax 0.0080  pv 0.0256  total 0.0492
+gflops 1365.3  softmax_gbs 263.2
+max_err 1.127e-07 (256 rows checked)  PASS
+csv,v3,512,512,64,0.0154,0.0080,0.0256,0.0492,1365.3,1.127e-07,PASS
+version v4b  Nq 512  Nk 512  d 64
+time_ms  qk 0.0072  softmax 0.0072  pv 0.0307  total 0.0461
+gflops 1456.4  softmax_gbs 292.6
+max_err 1.127e-07 (256 rows checked)  PASS
+csv,v4b,512,512,64,0.0072,0.0072,0.0307,0.0461,1456.4,1.127e-07,PASS
+version v4m  Nq 512  Nk 512  d 64
+time_ms  qk 0.0102  softmax 0.0082  pv 0.0225  total 0.0420
+gflops 1598.4  softmax_gbs 256.0
+max_err 1.127e-07 (256 rows checked)  PASS
+csv,v4m,512,512,64,0.0102,0.0082,0.0225,0.0420,1598.4,1.127e-07,PASS
+version v6  Nq 512  Nk 512  d 64
+time_ms  qk 0.0102  softmax 0.0072  pv 0.0174  total 0.0358
+gflops 1872.5  softmax_gbs 292.6
+max_err 1.127e-07 (256 rows checked)  PASS
+csv,v6,512,512,64,0.0102,0.0072,0.0174,0.0358,1872.5,1.127e-07,PASS
+version cpu_omp  Nq 1024  Nk 1024  d 64  threads 8
+time_ms total 6.4011
+gflops 41.9
+max_err 9.603e-08 (16 rows checked)  PASS
+csv,cpu_omp,1024,1024,64,-,-,-,6.4011,41.9,9.603e-08,PASS
+version cpu_serial  Nq 1024  Nk 1024  d 64  threads 1
+time_ms total 35.1240
+gflops 7.6
+max_err 9.603e-08 (16 rows checked)  PASS
+csv,cpu_serial,1024,1024,64,-,-,-,35.1240,7.6,9.603e-08,PASS
+version cpu_blocked  Nq 1024  Nk 1024  d 64  threads 1
+time_ms total 14.1135
+gflops 19.0
+max_err 9.603e-08 (16 rows checked)  PASS
+csv,cpu_blocked,1024,1024,64,-,-,-,14.1135,19.0,9.603e-08,PASS
+version cpu_blocked_omp  Nq 1024  Nk 1024  d 64  threads 8
+time_ms total 3.4350
+gflops 78.1
+max_err 9.603e-08 (16 rows checked)  PASS
+csv,cpu_blocked_omp,1024,1024,64,-,-,-,3.4350,78.1,9.603e-08,PASS
+version torch_naive  Nq 1024  Nk 1024  d 64  threads 8
+time_ms total 3.7487
+max_err vs cpp 1.714e-07  PASS
+csv,torch_naive,1024,1024,64,-,-,-,3.7487,71.6,1.714e-07,PASS
+version torch_sdpa  Nq 1024  Nk 1024  d 64  threads 8
+time_ms total 0.8395
+max_err vs cpp 1.639e-07  PASS
+csv,torch_sdpa,1024,1024,64,-,-,-,0.8395,319.8,1.639e-07,PASS
+csv,b_naive,1024,1024,64,-,-,-,0.7844,342.2,1.010e-07,PASS
+csv,b_tiled,1024,1024,64,-,-,-,0.5243,512.0,1.010e-07,PASS
+csv,b_tiled_warp,1024,1024,64,-,-,-,0.2080,1290.6,7.348e-08,PASS
+version v0  Nq 1024  Nk 1024  d 64
+time_ms  qk 0.6378  softmax 0.3738  pv 0.6973  total 1.7089
+gflops 157.1  softmax_gbs 22.4
+max_err 1.010e-07 (256 rows checked)  PASS
+csv,v0,1024,1024,64,0.6378,0.3738,0.6973,1.7089,157.1,1.010e-07,PASS
+version v1  Nq 1024  Nk 1024  d 64
+time_ms  qk 0.1034  softmax 0.0184  pv 0.1147  total 0.2376
+gflops 1129.6  softmax_gbs 455.1
+max_err 7.348e-08 (256 rows checked)  PASS
+csv,v1,1024,1024,64,0.1034,0.0184,0.1147,0.2376,1129.6,7.348e-08,PASS
+version v3  Nq 1024  Nk 1024  d 64
+time_ms  qk 0.0553  softmax 0.0143  pv 0.0983  total 0.1690
+gflops 1588.8  softmax_gbs 585.1
+max_err 7.348e-08 (256 rows checked)  PASS
+csv,v3,1024,1024,64,0.0553,0.0143,0.0983,0.1690,1588.8,7.348e-08,PASS
+version v4b  Nq 1024  Nk 1024  d 64
+time_ms  qk 0.0174  softmax 0.0143  pv 0.0624  total 0.0952
+gflops 2818.8  softmax_gbs 585.1
+max_err 7.348e-08 (256 rows checked)  PASS
+csv,v4b,1024,1024,64,0.0174,0.0143,0.0624,0.0952,2818.8,7.348e-08,PASS
+version v4m  Nq 1024  Nk 1024  d 64
+time_ms  qk 0.0224  softmax 0.0143  pv 0.0471  total 0.0840
+gflops 3196.9  softmax_gbs 586.5
+max_err 7.348e-08 (256 rows checked)  PASS
+csv,v4m,1024,1024,64,0.0224,0.0143,0.0471,0.0840,3196.9,7.348e-08,PASS
+version v6  Nq 1024  Nk 1024  d 64
+time_ms  qk 0.0225  softmax 0.0143  pv 0.0358  total 0.0737
+gflops 3640.9  softmax_gbs 585.1
+max_err 7.348e-08 (256 rows checked)  PASS
+csv,v6,1024,1024,64,0.0225,0.0143,0.0358,0.0737,3640.9,7.348e-08,PASS
+version cpu_omp  Nq 2048  Nk 2048  d 64  threads 8
+time_ms total 25.7799
+gflops 41.7
+max_err 7.598e-08 (16 rows checked)  PASS
+csv,cpu_omp,2048,2048,64,-,-,-,25.7799,41.7,7.598e-08,PASS
+version cpu_serial  Nq 2048  Nk 2048  d 64  threads 1
+time_ms total 141.9068
+gflops 7.6
+max_err 7.598e-08 (16 rows checked)  PASS
+csv,cpu_serial,2048,2048,64,-,-,-,141.9068,7.6,7.598e-08,PASS
+version cpu_blocked  Nq 2048  Nk 2048  d 64  threads 1
+time_ms total 56.8786
+gflops 18.9
+max_err 5.996e-08 (16 rows checked)  PASS
+csv,cpu_blocked,2048,2048,64,-,-,-,56.8786,18.9,5.996e-08,PASS
+version cpu_blocked_omp  Nq 2048  Nk 2048  d 64  threads 8
+time_ms total 13.0728
+gflops 82.1
+max_err 5.996e-08 (16 rows checked)  PASS
+csv,cpu_blocked_omp,2048,2048,64,-,-,-,13.0728,82.1,5.996e-08,PASS
+version torch_naive  Nq 2048  Nk 2048  d 64  threads 8
+time_ms total 11.2326
+max_err vs cpp 1.192e-07  PASS
+csv,torch_naive,2048,2048,64,-,-,-,11.2326,95.6,1.192e-07,PASS
+version torch_sdpa  Nq 2048  Nk 2048  d 64  threads 8
+time_ms total 2.8522
+max_err vs cpp 1.192e-07  PASS
+csv,torch_sdpa,2048,2048,64,-,-,-,2.8522,376.5,1.192e-07,PASS
+csv,b_naive,2048,2048,64,-,-,-,2.5897,414.6,1.183e-07,PASS
+csv,b_tiled,2048,2048,64,-,-,-,1.4623,734.3,1.183e-07,PASS
+csv,b_tiled_warp,2048,2048,64,-,-,-,0.8868,1210.8,8.409e-08,PASS
+version v0  Nq 2048  Nk 2048  d 64
+time_ms  qk 2.5252  softmax 0.7506  pv 2.5477  total 5.8246
+gflops 184.3  softmax_gbs 44.7
+max_err 1.183e-07 (256 rows checked)  PASS
+csv,v0,2048,2048,64,2.5252,0.7506,2.5477,5.8246,184.3,1.183e-07,PASS
+version v1  Nq 2048  Nk 2048  d 64
+time_ms  qk 0.4209  softmax 0.0502  pv 0.4362  total 0.9073
+gflops 1183.5  softmax_gbs 668.7
+max_err 8.595e-08 (256 rows checked)  PASS
+csv,v1,2048,2048,64,0.4209,0.0502,0.4362,0.9073,1183.5,8.595e-08,PASS
+version v3  Nq 2048  Nk 2048  d 64
+time_ms  qk 0.2212  softmax 0.0358  pv 0.3133  total 0.5704
+gflops 1882.5  softmax_gbs 936.2
+max_err 8.595e-08 (256 rows checked)  PASS
+csv,v3,2048,2048,64,0.2212,0.0358,0.3133,0.5704,1882.5,8.595e-08,PASS
+version v4b  Nq 2048  Nk 2048  d 64
+time_ms  qk 0.0696  softmax 0.0389  pv 0.1475  total 0.2570
+gflops 4177.6  softmax_gbs 862.3
+max_err 8.595e-08 (256 rows checked)  PASS
+csv,v4b,2048,2048,64,0.0696,0.0389,0.1475,0.2570,4177.6,8.595e-08,PASS
+version v4m  Nq 2048  Nk 2048  d 64
+time_ms  qk 0.0707  softmax 0.0379  pv 0.1485  total 0.2580
+gflops 4161.0  softmax_gbs 885.6
+max_err 8.595e-08 (256 rows checked)  PASS
+csv,v4m,2048,2048,64,0.0707,0.0379,0.1485,0.2580,4161.0,8.595e-08,PASS
+version v6  Nq 2048  Nk 2048  d 64
+time_ms  qk 0.0727  softmax 0.0389  pv 0.1300  total 0.2437
+gflops 4405.8  softmax_gbs 862.3
+max_err 8.595e-08 (256 rows checked)  PASS
+csv,v6,2048,2048,64,0.0727,0.0389,0.1300,0.2437,4405.8,8.595e-08,PASS
+version cpu_omp  Nq 4096  Nk 4096  d 64  threads 8
+time_ms total 103.0472
+gflops 41.7
+max_err 1.053e-07 (16 rows checked)  PASS
+csv,cpu_omp,4096,4096,64,-,-,-,103.0472,41.7,1.053e-07,PASS
+version cpu_serial  Nq 4096  Nk 4096  d 64  threads 1
+time_ms total 563.5622
+gflops 7.6
+max_err 1.053e-07 (16 rows checked)  PASS
+csv,cpu_serial,4096,4096,64,-,-,-,563.5622,7.6,1.053e-07,PASS
+version cpu_blocked  Nq 4096  Nk 4096  d 64  threads 1
+time_ms total 232.6034
+gflops 18.5
+max_err 9.222e-08 (16 rows checked)  PASS
+csv,cpu_blocked,4096,4096,64,-,-,-,232.6034,18.5,9.222e-08,PASS
+version cpu_blocked_omp  Nq 4096  Nk 4096  d 64  threads 8
+time_ms total 52.2462
+gflops 82.2
+max_err 9.222e-08 (16 rows checked)  PASS
+csv,cpu_blocked_omp,4096,4096,64,-,-,-,52.2462,82.2,9.222e-08,PASS
+version torch_naive  Nq 4096  Nk 4096  d 64  threads 8
+time_ms total 56.3042
+max_err vs cpp 1.397e-07  PASS
+csv,torch_naive,4096,4096,64,-,-,-,56.3042,76.3,1.397e-07,PASS
+version torch_sdpa  Nq 4096  Nk 4096  d 64  threads 8
+time_ms total 17.1440
+max_err vs cpp 1.360e-07  PASS
+csv,torch_sdpa,4096,4096,64,-,-,-,17.1440,250.5,1.360e-07,PASS
+csv,b_naive,4096,4096,64,-,-,-,10.3281,415.9,1.156e-07,PASS
+csv,b_tiled,4096,4096,64,-,-,-,6.2433,687.9,1.156e-07,PASS
+csv,b_tiled_warp,4096,4096,64,-,-,-,4.3325,991.3,8.368e-08,PASS
+version v0  Nq 4096  Nk 4096  d 64
+time_ms  qk 10.6240  softmax 3.0730  pv 10.5830  total 24.2883
+gflops 176.8  softmax_gbs 43.7
+max_err 1.156e-07 (256 rows checked)  PASS
+csv,v0,4096,4096,64,10.6240,3.0730,10.5830,24.2883,176.8,1.156e-07,PASS
+version v1  Nq 4096  Nk 4096  d 64
+time_ms  qk 1.8668  softmax 0.5171  pv 1.9302  total 4.3182
+gflops 994.6  softmax_gbs 259.5
+max_err 9.039e-08 (256 rows checked)  PASS
+csv,v1,4096,4096,64,1.8668,0.5171,1.9302,4.3182,994.6,9.039e-08,PASS
+version v3  Nq 4096  Nk 4096  d 64
+time_ms  qk 0.9175  softmax 0.5110  pv 1.4848  total 2.9164
+gflops 1472.7  softmax_gbs 262.7
+max_err 7.931e-08 (256 rows checked)  PASS
+csv,v3,4096,4096,64,0.9175,0.5110,1.4848,2.9164,1472.7,7.931e-08,PASS
+version v4b  Nq 4096  Nk 4096  d 64
+time_ms  qk 0.3348  softmax 0.5120  pv 0.5560  total 1.4069
+gflops 3052.8  softmax_gbs 262.1
+max_err 7.931e-08 (256 rows checked)  PASS
+csv,v4b,4096,4096,64,0.3348,0.5120,0.5560,1.4069,3052.8,7.931e-08,PASS
+version v4m  Nq 4096  Nk 4096  d 64
+time_ms  qk 0.2970  softmax 0.5120  pv 0.4762  total 1.2913
+gflops 3326.2  softmax_gbs 262.1
+max_err 7.931e-08 (256 rows checked)  PASS
+csv,v4m,4096,4096,64,0.2970,0.5120,0.4762,1.2913,3326.2,7.931e-08,PASS
+version v6  Nq 4096  Nk 4096  d 64
+time_ms  qk 0.3256  softmax 0.5161  pv 0.5018  total 1.3455
+gflops 3192.0  softmax_gbs 260.1
+max_err 7.931e-08 (256 rows checked)  PASS
+csv,v6,4096,4096,64,0.3256,0.5161,0.5018,1.3455,3192.0,7.931e-08,PASS
+version cpu_omp  Nq 8192  Nk 8192  d 64  threads 8
+time_ms total 413.9731
+gflops 41.5
+max_err 8.935e-08 (16 rows checked)  PASS
+csv,cpu_omp,8192,8192,64,-,-,-,413.9731,41.5,8.935e-08,PASS
+version cpu_serial  Nq 8192  Nk 8192  d 64  threads 1
+time_ms total 2268.0242
+gflops 7.6
+max_err 8.935e-08 (16 rows checked)  PASS
+csv,cpu_serial,8192,8192,64,-,-,-,2268.0242,7.6,8.935e-08,PASS
+version cpu_blocked  Nq 8192  Nk 8192  d 64  threads 1
+time_ms total 1028.8568
+gflops 16.7
+max_err 8.537e-08 (16 rows checked)  PASS
+csv,cpu_blocked,8192,8192,64,-,-,-,1028.8568,16.7,8.537e-08,PASS
+version cpu_blocked_omp  Nq 8192  Nk 8192  d 64  threads 8
+time_ms total 269.0012
+gflops 63.9
+max_err 8.537e-08 (16 rows checked)  PASS
+csv,cpu_blocked_omp,8192,8192,64,-,-,-,269.0012,63.9,8.537e-08,PASS
+version torch_naive  Nq 8192  Nk 8192  d 64  threads 8
+time_ms total 92.1065
+max_err vs cpp 1.490e-07  PASS
+csv,torch_naive,8192,8192,64,-,-,-,92.1065,186.5,1.490e-07,PASS
+version torch_sdpa  Nq 8192  Nk 8192  d 64  threads 8
+time_ms total 46.7765
+max_err vs cpp 1.453e-07  PASS
+csv,torch_sdpa,8192,8192,64,-,-,-,46.7765,367.3,1.453e-07,PASS
+csv,b_naive,8192,8192,64,-,-,-,39.8909,430.7,1.071e-07,PASS
+csv,b_tiled,8192,8192,64,-,-,-,24.0947,713.0,1.071e-07,PASS
+csv,b_tiled_warp,8192,8192,64,-,-,-,18.3122,938.2,8.489e-08,PASS
+version v0  Nq 8192  Nk 8192  d 64
+time_ms  qk 48.2775  softmax 10.9580  pv 44.9691  total 104.3775
+gflops 164.6  softmax_gbs 49.0
+max_err 1.071e-07 (256 rows checked)  PASS
+csv,v0,8192,8192,64,48.2775,10.9580,44.9691,104.3775,164.6,1.071e-07,PASS
+version v1  Nq 8192  Nk 8192  d 64
+time_ms  qk 7.7343  softmax 2.0900  pv 7.7005  total 17.5278
+gflops 980.1  softmax_gbs 256.9
+max_err 8.675e-08 (256 rows checked)  PASS
+csv,v1,8192,8192,64,7.7343,2.0900,7.7005,17.5278,980.1,8.675e-08,PASS
+version v3  Nq 8192  Nk 8192  d 64
+time_ms  qk 3.7919  softmax 2.1074  pv 5.5255  total 11.4616
+gflops 1498.9  softmax_gbs 254.8
+max_err 8.675e-08 (256 rows checked)  PASS
+csv,v3,8192,8192,64,3.7919,2.1074,5.5255,11.4616,1498.9,8.675e-08,PASS
+version v4b  Nq 8192  Nk 8192  d 64
+time_ms  qk 1.5738  softmax 2.1135  pv 1.8186  total 5.5112
+gflops 3117.3  softmax_gbs 254.0
+max_err 8.675e-08 (256 rows checked)  PASS
+csv,v4b,8192,8192,64,1.5738,2.1135,1.8186,5.5112,3117.3,8.675e-08,PASS
+version v4m  Nq 8192  Nk 8192  d 64
+time_ms  qk 1.2339  softmax 2.1135  pv 2.0879  total 5.4456
+gflops 3154.8  softmax_gbs 254.0
+max_err 8.675e-08 (256 rows checked)  PASS
+csv,v4m,8192,8192,64,1.2339,2.1135,2.0879,5.4456,3154.8,8.675e-08,PASS
+version v6  Nq 8192  Nk 8192  d 64
+time_ms  qk 1.2524  softmax 2.1115  pv 1.9610  total 5.3279
+gflops 3224.5  softmax_gbs 254.3
+max_err 8.675e-08 (256 rows checked)  PASS
+csv,v6,8192,8192,64,1.2524,2.1115,1.9610,5.3279,3224.5,8.675e-08,PASS
+## decoding
+version cpu_omp  Nq 1  Nk 1024  d 64  threads 8
+time_ms total 5.9994
+gflops 0.0
+max_err 4.386e-08 (1 rows checked)  PASS
+csv,cpu_omp,1,1024,64,-,-,-,5.9994,0.0,4.386e-08,PASS
+version cpu_serial  Nq 1  Nk 1024  d 64  threads 1
+time_ms total 0.0332
+gflops 7.9
+max_err 4.386e-08 (1 rows checked)  PASS
+csv,cpu_serial,1,1024,64,-,-,-,0.0332,7.9,4.386e-08,PASS
+version cpu_blocked  Nq 1  Nk 1024  d 64  threads 1
+time_ms total 0.0335
+gflops 7.8
+max_err 4.386e-08 (1 rows checked)  PASS
+csv,cpu_blocked,1,1024,64,-,-,-,0.0335,7.8,4.386e-08,PASS
+version cpu_blocked_omp  Nq 1  Nk 1024  d 64  threads 8
+time_ms total 0.0332
+gflops 7.9
+max_err 4.386e-08 (1 rows checked)  PASS
+csv,cpu_blocked_omp,1,1024,64,-,-,-,0.0332,7.9,4.386e-08,PASS
+version torch_naive  Nq 1  Nk 1024  d 64  threads 8
+time_ms total 0.0184
+max_err vs cpp 5.960e-08  PASS
+csv,torch_naive,1,1024,64,-,-,-,0.0184,14.3,5.960e-08,PASS
+version torch_sdpa  Nq 1  Nk 1024  d 64  threads 8
+time_ms total 0.0219
+max_err vs cpp 3.353e-08  PASS
+csv,torch_sdpa,1,1024,64,-,-,-,0.0219,12.0,3.353e-08,PASS
+csv,b_naive,1,1024,64,-,-,-,0.1116,2.3,4.701e-08,PASS
+csv,b_tiled,1,1024,64,-,-,-,0.1157,2.3,4.701e-08,PASS
+csv,b_tiled_warp,1,1024,64,-,-,-,0.0317,8.3,3.861e-08,PASS
+version v0  Nq 1  Nk 1024  d 64
+time_ms  qk 0.0051  softmax 0.0645  pv 0.0276  total 0.0983
+gflops 2.7  softmax_gbs 0.1
+max_err 4.701e-08 (1 rows checked)  PASS
+csv,v0,1,1024,64,0.0051,0.0645,0.0276,0.0983,2.7,4.701e-08,PASS
+version v1  Nq 1  Nk 1024  d 64
+time_ms  qk 0.0061  softmax 0.0041  pv 0.0215  total 0.0317
+gflops 8.3  softmax_gbs 2.0
+max_err 3.351e-08 (1 rows checked)  PASS
+csv,v1,1,1024,64,0.0061,0.0041,0.0215,0.0317,8.3,3.351e-08,PASS
+version v3  Nq 1  Nk 1024  d 64
+time_ms  qk 0.0041  softmax 0.0039  pv 0.0461  total 0.0543
+gflops 4.8  softmax_gbs 2.1
+max_err 3.351e-08 (1 rows checked)  PASS
+csv,v3,1,1024,64,0.0041,0.0039,0.0461,0.0543,4.8,3.351e-08,PASS
+version v4b  Nq 1  Nk 1024  d 64
+time_ms  qk 0.0051  softmax 0.0031  pv 0.0502  total 0.0604
+gflops 4.3  softmax_gbs 2.7
+max_err 3.351e-08 (1 rows checked)  PASS
+csv,v4b,1,1024,64,0.0051,0.0031,0.0502,0.0604,4.3,3.351e-08,PASS
+version v4m  Nq 1  Nk 1024  d 64
+time_ms  qk 0.0092  softmax 0.0031  pv 0.0392  total 0.0532
+gflops 4.9  softmax_gbs 2.7
+max_err 3.351e-08 (1 rows checked)  PASS
+csv,v4m,1,1024,64,0.0092,0.0031,0.0392,0.0532,4.9,3.351e-08,PASS
+version v6  Nq 1  Nk 1024  d 64
+time_ms  qk 0.0092  softmax 0.0031  pv 0.0297  total 0.0430
+gflops 6.1  softmax_gbs 2.7
+max_err 3.351e-08 (1 rows checked)  PASS
+csv,v6,1,1024,64,0.0092,0.0031,0.0297,0.0430,6.1,3.351e-08,PASS
+version cpu_omp  Nq 1  Nk 4096  d 64  threads 8
+time_ms total 5.9794
+gflops 0.2
+max_err 4.693e-08 (1 rows checked)  PASS
+csv,cpu_omp,1,4096,64,-,-,-,5.9794,0.2,4.693e-08,PASS
+version cpu_serial  Nq 1  Nk 4096  d 64  threads 1
+time_ms total 0.1343
+gflops 7.8
+max_err 4.693e-08 (1 rows checked)  PASS
+csv,cpu_serial,1,4096,64,-,-,-,0.1343,7.8,4.693e-08,PASS
+version cpu_blocked  Nq 1  Nk 4096  d 64  threads 1
+time_ms total 0.1351
+gflops 7.8
+max_err 4.693e-08 (1 rows checked)  PASS
+csv,cpu_blocked,1,4096,64,-,-,-,0.1351,7.8,4.693e-08,PASS
+version cpu_blocked_omp  Nq 1  Nk 4096  d 64  threads 8
+time_ms total 0.1353
+gflops 7.8
+max_err 4.693e-08 (1 rows checked)  PASS
+csv,cpu_blocked_omp,1,4096,64,-,-,-,0.1353,7.8,4.693e-08,PASS
+version torch_naive  Nq 1  Nk 4096  d 64  threads 8
+time_ms total 0.0528
+max_err vs cpp 4.470e-08  PASS
+csv,torch_naive,1,4096,64,-,-,-,0.0528,19.8,4.470e-08,PASS
+version torch_sdpa  Nq 1  Nk 4096  d 64  threads 8
+time_ms total 0.0620
+max_err vs cpp 2.794e-08  PASS
+csv,torch_sdpa,1,4096,64,-,-,-,0.0620,16.9,2.794e-08,PASS
+csv,b_naive,1,4096,64,-,-,-,0.4270,2.5,3.632e-08,PASS
+csv,b_tiled,1,4096,64,-,-,-,0.4424,2.4,3.632e-08,PASS
+csv,b_tiled_warp,1,4096,64,-,-,-,0.1065,9.8,2.158e-08,PASS
+version v0  Nq 1  Nk 4096  d 64
+time_ms  qk 0.0123  softmax 0.2508  pv 0.1024  total 0.3665
+gflops 2.9  softmax_gbs 0.1
+max_err 3.632e-08 (1 rows checked)  PASS
+csv,v0,1,4096,64,0.0123,0.2508,0.1024,0.3665,2.9,3.632e-08,PASS
+version v1  Nq 1  Nk 4096  d 64
+time_ms  qk 0.0082  softmax 0.0061  pv 0.0788  total 0.0942
+gflops 11.1  softmax_gbs 5.3
+max_err 2.530e-08 (1 rows checked)  PASS
+csv,v1,1,4096,64,0.0082,0.0061,0.0788,0.0942,11.1,2.530e-08,PASS
+version v3  Nq 1  Nk 4096  d 64
+time_ms  qk 0.0092  softmax 0.0041  pv 0.1759  total 0.1894
+gflops 5.5  softmax_gbs 8.0
+max_err 2.530e-08 (1 rows checked)  PASS
+csv,v3,1,4096,64,0.0092,0.0041,0.1759,0.1894,5.5,2.530e-08,PASS
+version v4b  Nq 1  Nk 4096  d 64
+time_ms  qk 0.0072  softmax 0.0041  pv 0.1935  total 0.2058
+gflops 5.1  softmax_gbs 8.0
+max_err 2.530e-08 (1 rows checked)  PASS
+csv,v4b,1,4096,64,0.0072,0.0041,0.1935,0.2058,5.1,2.530e-08,PASS
+version v4m  Nq 1  Nk 4096  d 64
+time_ms  qk 0.0101  softmax 0.0041  pv 0.1505  total 0.1651
+gflops 6.4  softmax_gbs 8.0
+max_err 2.530e-08 (1 rows checked)  PASS
+csv,v4m,1,4096,64,0.0101,0.0041,0.1505,0.1651,6.4,2.530e-08,PASS
+version v6  Nq 1  Nk 4096  d 64
+time_ms  qk 0.0102  softmax 0.0041  pv 0.1106  total 0.1260
+gflops 8.3  softmax_gbs 8.0
+max_err 2.530e-08 (1 rows checked)  PASS
+csv,v6,1,4096,64,0.0102,0.0041,0.1106,0.1260,8.3,2.530e-08,PASS
+version cpu_omp  Nq 1  Nk 16384  d 64  threads 8
+time_ms total 0.6136
+gflops 6.8
+max_err 4.544e-08 (1 rows checked)  PASS
+csv,cpu_omp,1,16384,64,-,-,-,0.6136,6.8,4.544e-08,PASS
+version cpu_serial  Nq 1  Nk 16384  d 64  threads 1
+time_ms total 0.5368
+gflops 7.8
+max_err 4.544e-08 (1 rows checked)  PASS
+csv,cpu_serial,1,16384,64,-,-,-,0.5368,7.8,4.544e-08,PASS
+version cpu_blocked  Nq 1  Nk 16384  d 64  threads 1
+time_ms total 0.5358
+gflops 7.8
+max_err 4.544e-08 (1 rows checked)  PASS
+csv,cpu_blocked,1,16384,64,-,-,-,0.5358,7.8,4.544e-08,PASS
+version cpu_blocked_omp  Nq 1  Nk 16384  d 64  threads 8
+time_ms total 0.5383
+gflops 7.8
+max_err 4.544e-08 (1 rows checked)  PASS
+csv,cpu_blocked_omp,1,16384,64,-,-,-,0.5383,7.8,4.544e-08,PASS
+version torch_naive  Nq 1  Nk 16384  d 64  threads 8
+time_ms total 0.1868
+max_err vs cpp 5.262e-08  PASS
+csv,torch_naive,1,16384,64,-,-,-,0.1868,22.5,5.262e-08,PASS
+version torch_sdpa  Nq 1  Nk 16384  d 64  threads 8
+time_ms total 0.2052
+max_err vs cpp 2.980e-08  PASS
+csv,torch_sdpa,1,16384,64,-,-,-,0.2052,20.4,2.980e-08,PASS
+csv,b_naive,1,16384,64,-,-,-,1.8697,2.2,4.633e-08,PASS
+csv,b_tiled,1,16384,64,-,-,-,1.9354,2.2,4.633e-08,PASS
+csv,b_tiled_warp,1,16384,64,-,-,-,0.4741,8.8,5.471e-08,PASS
+version v0  Nq 1  Nk 16384  d 64
+time_ms  qk 0.0420  softmax 0.9943  pv 0.4022  total 1.4387
+gflops 2.9  softmax_gbs 0.1
+max_err 4.633e-08 (1 rows checked)  PASS
+csv,v0,1,16384,64,0.0420,0.9943,0.4022,1.4387,2.9,4.633e-08,PASS
+version v1  Nq 1  Nk 16384  d 64
+time_ms  qk 0.0184  softmax 0.0164  pv 0.3072  total 0.3430
+gflops 12.2  softmax_gbs 8.0
+max_err 5.284e-08 (1 rows checked)  PASS
+csv,v1,1,16384,64,0.0184,0.0164,0.3072,0.3430,12.2,5.284e-08,PASS
+version v3  Nq 1  Nk 16384  d 64
+time_ms  qk 0.0256  softmax 0.0072  pv 0.6963  total 0.7301
+gflops 5.7  softmax_gbs 18.3
+max_err 5.843e-08 (1 rows checked)  PASS
+csv,v3,1,16384,64,0.0256,0.0072,0.6963,0.7301,5.7,5.843e-08,PASS
+version v4b  Nq 1  Nk 16384  d 64
+time_ms  qk 0.0154  softmax 0.0072  pv 0.7660  total 0.7904
+gflops 5.3  softmax_gbs 18.3
+max_err 5.843e-08 (1 rows checked)  PASS
+csv,v4b,1,16384,64,0.0154,0.0072,0.7660,0.7904,5.3,5.843e-08,PASS
+version v4m  Nq 1  Nk 16384  d 64
+time_ms  qk 0.0246  softmax 0.0072  pv 0.5939  total 0.6276
+gflops 6.7  softmax_gbs 18.3
+max_err 5.843e-08 (1 rows checked)  PASS
+csv,v4m,1,16384,64,0.0246,0.0072,0.5939,0.6276,6.7,5.843e-08,PASS
+version v6  Nq 1  Nk 16384  d 64
+time_ms  qk 0.0246  softmax 0.0072  pv 0.4362  total 0.4698
+gflops 8.9  softmax_gbs 18.3
+max_err 5.843e-08 (1 rows checked)  PASS
+csv,v6,1,16384,64,0.0246,0.0072,0.4362,0.4698,8.9,5.843e-08,PASS
+version cpu_omp  Nq 1  Nk 65536  d 64  threads 8
+time_ms total 6.9165
+gflops 2.4
+max_err 5.269e-08 (1 rows checked)  PASS
+csv,cpu_omp,1,65536,64,-,-,-,6.9165,2.4,5.269e-08,PASS
+version cpu_serial  Nq 1  Nk 65536  d 64  threads 1
+time_ms total 2.2679
+gflops 7.4
+max_err 5.269e-08 (1 rows checked)  PASS
+csv,cpu_serial,1,65536,64,-,-,-,2.2679,7.4,5.269e-08,PASS
+version cpu_blocked  Nq 1  Nk 65536  d 64  threads 1
+time_ms total 2.2709
+gflops 7.4
+max_err 5.269e-08 (1 rows checked)  PASS
+csv,cpu_blocked,1,65536,64,-,-,-,2.2709,7.4,5.269e-08,PASS
+version cpu_blocked_omp  Nq 1  Nk 65536  d 64  threads 8
+time_ms total 2.2677
+gflops 7.4
+max_err 5.269e-08 (1 rows checked)  PASS
+csv,cpu_blocked_omp,1,65536,64,-,-,-,2.2677,7.4,5.269e-08,PASS
+version torch_naive  Nq 1  Nk 65536  d 64  threads 8
+time_ms total 5.7931
+max_err vs cpp 4.750e-08  PASS
+csv,torch_naive,1,65536,64,-,-,-,5.7931,2.9,4.750e-08,PASS
+version torch_sdpa  Nq 1  Nk 65536  d 64  threads 8
+time_ms total 1.4159
+max_err vs cpp 7.800e-09  PASS
+csv,torch_sdpa,1,65536,64,-,-,-,1.4159,11.8,7.800e-09,PASS
+csv,b_naive,1,65536,64,-,-,-,8.2985,2.0,3.372e-08,PASS
+csv,b_tiled,1,65536,64,-,-,-,8.5442,2.0,3.372e-08,PASS
+csv,b_tiled_warp,1,65536,64,-,-,-,2.0028,8.4,3.117e-08,PASS
+version v0  Nq 1  Nk 65536  d 64
+time_ms  qk 0.1556  softmax 5.5263  pv 1.6005  total 7.2837
+gflops 2.3  softmax_gbs 0.1
+max_err 3.372e-08 (1 rows checked)  PASS
+csv,v0,1,65536,64,0.1556,5.5263,1.6005,7.2837,2.3,3.372e-08,PASS
+version v1  Nq 1  Nk 65536  d 64
+time_ms  qk 0.1126  softmax 0.1054  pv 2.9665  total 3.1877
+gflops 5.3  softmax_gbs 5.0
+max_err 3.304e-08 (1 rows checked)  PASS
+csv,v1,1,65536,64,0.1126,0.1054,2.9665,3.1877,5.3,3.304e-08,PASS
+version v3  Nq 1  Nk 65536  d 64
+time_ms  qk 0.0952  softmax 0.0338  pv 2.7750  total 2.9051
+gflops 5.8  softmax_gbs 15.5
+max_err 3.304e-08 (1 rows checked)  PASS
+csv,v3,1,65536,64,0.0952,0.0338,2.7750,2.9051,5.8,3.304e-08,PASS
+version v4b  Nq 1  Nk 65536  d 64
+time_ms  qk 0.0510  softmax 0.0338  pv 3.0525  total 3.1396
+gflops 5.3  softmax_gbs 15.5
+max_err 3.304e-08 (1 rows checked)  PASS
+csv,v4b,1,65536,64,0.0510,0.0338,3.0525,3.1396,5.3,3.304e-08,PASS
+version v4m  Nq 1  Nk 65536  d 64
+time_ms  qk 0.0850  softmax 0.0336  pv 2.3695  total 2.4893
+gflops 6.7  softmax_gbs 15.6
+max_err 3.304e-08 (1 rows checked)  PASS
+csv,v4m,1,65536,64,0.0850,0.0336,2.3695,2.4893,6.7,3.304e-08,PASS
+version v6  Nq 1  Nk 65536  d 64
+time_ms  qk 0.0850  softmax 0.0338  pv 1.7388  total 1.8586
+gflops 9.0  softmax_gbs 15.5
+max_err 3.304e-08 (1 rows checked)  PASS
+csv,v6,1,65536,64,0.0850,0.0338,1.7388,1.8586,9.0,3.304e-08,PASS
+## thread scaling, N = 4096
+version cpu_omp  Nq 4096  Nk 4096  d 64  threads 1
+time_ms total 563.0794
+gflops 7.6
+max_err 1.053e-07 (16 rows checked)  PASS
+csv,cpu_omp,4096,4096,64,-,-,-,563.0794,7.6,1.053e-07,PASS
+version cpu_blocked_omp  Nq 4096  Nk 4096  d 64  threads 1
+time_ms total 235.4238
+gflops 18.2
+max_err 9.222e-08 (16 rows checked)  PASS
+csv,cpu_blocked_omp,4096,4096,64,-,-,-,235.4238,18.2,9.222e-08,PASS
+version cpu_omp  Nq 4096  Nk 4096  d 64  threads 1
+time_ms total 562.3255
+gflops 7.6
+max_err 1.053e-07 (16 rows checked)  PASS
+csv,cpu_omp,4096,4096,64,-,-,-,562.3255,7.6,1.053e-07,PASS
+version cpu_blocked_omp  Nq 4096  Nk 4096  d 64  threads 1
+time_ms total 236.0943
+gflops 18.2
+max_err 9.222e-08 (16 rows checked)  PASS
+csv,cpu_blocked_omp,4096,4096,64,-,-,-,236.0943,18.2,9.222e-08,PASS
+version cpu_omp  Nq 4096  Nk 4096  d 64  threads 1
+time_ms total 563.1542
+gflops 7.6
+max_err 1.053e-07 (16 rows checked)  PASS
+csv,cpu_omp,4096,4096,64,-,-,-,563.1542,7.6,1.053e-07,PASS
+version cpu_blocked_omp  Nq 4096  Nk 4096  d 64  threads 1
+time_ms total 248.2720
+gflops 17.3
+max_err 9.222e-08 (16 rows checked)  PASS
+csv,cpu_blocked_omp,4096,4096,64,-,-,-,248.2720,17.3,9.222e-08,PASS
+version cpu_omp  Nq 4096  Nk 4096  d 64  threads 2
+time_ms total 283.4681
+gflops 15.2
+max_err 1.053e-07 (16 rows checked)  PASS
+csv,cpu_omp,4096,4096,64,-,-,-,283.4681,15.2,1.053e-07,PASS
+version cpu_blocked_omp  Nq 4096  Nk 4096  d 64  threads 2
+time_ms total 118.9183
+gflops 36.1
+max_err 9.222e-08 (16 rows checked)  PASS
+csv,cpu_blocked_omp,4096,4096,64,-,-,-,118.9183,36.1,9.222e-08,PASS
+version cpu_omp  Nq 4096  Nk 4096  d 64  threads 2
+time_ms total 281.6748
+gflops 15.2
+max_err 1.053e-07 (16 rows checked)  PASS
+csv,cpu_omp,4096,4096,64,-,-,-,281.6748,15.2,1.053e-07,PASS
+version cpu_blocked_omp  Nq 4096  Nk 4096  d 64  threads 2
+time_ms total 118.3668
+gflops 36.3
+max_err 9.222e-08 (16 rows checked)  PASS
+csv,cpu_blocked_omp,4096,4096,64,-,-,-,118.3668,36.3,9.222e-08,PASS
+version cpu_omp  Nq 4096  Nk 4096  d 64  threads 2
+time_ms total 283.2597
+gflops 15.2
+max_err 1.053e-07 (16 rows checked)  PASS
+csv,cpu_omp,4096,4096,64,-,-,-,283.2597,15.2,1.053e-07,PASS
+version cpu_blocked_omp  Nq 4096  Nk 4096  d 64  threads 2
+time_ms total 118.4335
+gflops 36.3
+max_err 9.222e-08 (16 rows checked)  PASS
+csv,cpu_blocked_omp,4096,4096,64,-,-,-,118.4335,36.3,9.222e-08,PASS
+version cpu_omp  Nq 4096  Nk 4096  d 64  threads 4
+time_ms total 203.3398
+gflops 21.1
+max_err 1.053e-07 (16 rows checked)  PASS
+csv,cpu_omp,4096,4096,64,-,-,-,203.3398,21.1,1.053e-07,PASS
+version cpu_blocked_omp  Nq 4096  Nk 4096  d 64  threads 4
+time_ms total 94.7152
+gflops 45.3
+max_err 9.222e-08 (16 rows checked)  PASS
+csv,cpu_blocked_omp,4096,4096,64,-,-,-,94.7152,45.3,9.222e-08,PASS
+version cpu_omp  Nq 4096  Nk 4096  d 64  threads 4
+time_ms total 203.6902
+gflops 21.1
+max_err 1.053e-07 (16 rows checked)  PASS
+csv,cpu_omp,4096,4096,64,-,-,-,203.6902,21.1,1.053e-07,PASS
+version cpu_blocked_omp  Nq 4096  Nk 4096  d 64  threads 4
+time_ms total 94.1030
+gflops 45.6
+max_err 9.222e-08 (16 rows checked)  PASS
+csv,cpu_blocked_omp,4096,4096,64,-,-,-,94.1030,45.6,9.222e-08,PASS
+version cpu_omp  Nq 4096  Nk 4096  d 64  threads 4
+time_ms total 198.4554
+gflops 21.6
+max_err 1.053e-07 (16 rows checked)  PASS
+csv,cpu_omp,4096,4096,64,-,-,-,198.4554,21.6,1.053e-07,PASS
+version cpu_blocked_omp  Nq 4096  Nk 4096  d 64  threads 4
+time_ms total 94.2250
+gflops 45.6
+max_err 9.222e-08 (16 rows checked)  PASS
+csv,cpu_blocked_omp,4096,4096,64,-,-,-,94.2250,45.6,9.222e-08,PASS
+version cpu_omp  Nq 4096  Nk 4096  d 64  threads 8
+time_ms total 145.0069
+gflops 29.6
+max_err 1.053e-07 (16 rows checked)  PASS
+csv,cpu_omp,4096,4096,64,-,-,-,145.0069,29.6,1.053e-07,PASS
+version cpu_blocked_omp  Nq 4096  Nk 4096  d 64  threads 8
+time_ms total 53.3957
+gflops 80.4
+max_err 9.222e-08 (16 rows checked)  PASS
+csv,cpu_blocked_omp,4096,4096,64,-,-,-,53.3957,80.4,9.222e-08,PASS
+version cpu_omp  Nq 4096  Nk 4096  d 64  threads 8
+time_ms total 103.1497
+gflops 41.6
+max_err 1.053e-07 (16 rows checked)  PASS
+csv,cpu_omp,4096,4096,64,-,-,-,103.1497,41.6,1.053e-07,PASS
+version cpu_blocked_omp  Nq 4096  Nk 4096  d 64  threads 8
+time_ms total 52.9515
+gflops 81.1
+max_err 9.222e-08 (16 rows checked)  PASS
+csv,cpu_blocked_omp,4096,4096,64,-,-,-,52.9515,81.1,9.222e-08,PASS
+version cpu_omp  Nq 4096  Nk 4096  d 64  threads 8
+time_ms total 103.6312
+gflops 41.4
+max_err 1.053e-07 (16 rows checked)  PASS
+csv,cpu_omp,4096,4096,64,-,-,-,103.6312,41.4,1.053e-07,PASS
+version cpu_blocked_omp  Nq 4096  Nk 4096  d 64  threads 8
+time_ms total 71.7937
+gflops 59.8
+max_err 9.222e-08 (16 rows checked)  PASS
+csv,cpu_blocked_omp,4096,4096,64,-,-,-,71.7937,59.8,9.222e-08,PASS

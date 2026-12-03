@@ -1,6 +1,6 @@
 """Before/after comparison plot from csv lines.
 
-  python plot.py out1.txt out2.txt ... [--out compare]
+  python plot.py out1.txt out2.txt ... [--out compare] [--versions a,b,c]
 
 Reads every line starting with "csv," from the given files. This is the
 format printed by baseline/bench, baseline/torch_ref.py and memopt/memopt:
@@ -62,7 +62,12 @@ def main():
         i = args.index("--out")
         out = args[i + 1]
         del args[i:i + 2]
-    rows = read(args)
+    keep = None
+    if "--versions" in args:
+        i = args.index("--versions")
+        keep = args[i + 1].split(",")
+        del args[i:i + 2]
+    rows = [r for r in read(args) if keep is None or r["version"] in keep]
     d = max({r["d"] for r in rows}, key=lambda x: sum(r["d"] == x for r in rows)) if rows else 0
     draw([r for r in rows if r["Nq"] == r["Nk"] and r["d"] == d],
          f"attention, prefill (N queries, N keys, d = {d})", "N", f"{out}_prefill.pdf")

@@ -16,4 +16,10 @@ void attention_serial(const float* Q, const float* K, const float* V,
 void attention_omp(const float* Q, const float* K, const float* V, float* O,
                    int Nq, int Nk, int d);
 
+// attention_cpu_blocked.cpp: loop reordering and cache blocking.
+void attention_blocked(const float* Q, const float* K, const float* V, float* O,
+                       int Nq, int Nk, int d);
+void attention_blocked_omp(const float* Q, const float* K, const float* V,
+                           float* O, int Nq, int Nk, int d);
+
 #endif

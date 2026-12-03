@@ -11,41 +11,74 @@ Prefill is `Nq == Nk`; the decoding case is `Nq = 1` against a KV cache of `Nk` 
 | File | What it is |
 |---|---|
 | `attention_cpu.h/.cpp` | `attention_serial` and `attention_omp` (query rows split over OpenMP threads). No N x N score matrix: each row uses one temporary row of Nk scores. |
-| `bench.cpp` | Driver: `./bench <cpu_serial\|cpu_omp> Nk d [Nq] [--reps R] [--dump DIR]`. Min of R runs (default 5) after one warmup, checks 16 rows against a double-precision reference (limit 1e-4). Inputs use the same seed (759), order and range as `../memopt/main.cu`, so CPU and GPU see the same data. |
-| `torch_ref.py` | Reads the `--dump` files, checks `torch` (fp32) against the C++ output and times `torch_naive` (matmul + softmax) and `torch_sdpa` (`scaled_dot_product_attention`) on CPU. |
-| `plot.py` | Reads the `csv,...` lines of `bench`, `torch_ref.py` and `../memopt/memopt` and draws time vs N (prefill) and time vs Nk (decoding). Takes the best of repeated runs. |
-| `run_euler.sh` | CPU sweep (serial/OpenMP, thread scaling, decoding). `sbatch run_euler.sh` |
-| `run_compare.sh` | Same sizes for CPU, PyTorch and `memopt` v0 / v3 in one job (needs a CPU PyTorch in `~/venv-torch`). |
-| `results/` | Raw outputs of the runs below and the two plots. |
+| `attention_cpu_blocked.cpp` | `attention_blocked` and `attention_blocked_omp`: K is transposed once so the score loop vectorizes (loop reordering), 4 query rows share tiles of 256 keys (cache blocking). With fewer than 4 query rows (decoding) they call `attention_serial`. |
+| `bench.cpp` | CPU driver: `./bench <version> Nk d [Nq] [--reps R] [--dump DIR]`. Min of R runs (default 5) after one warmup, checks 16 rows against a double-precision reference (limit 1e-4). Same seed (759), order and range as `../memopt/main.cu`. |
+| `bench_b.cu` | Driver for the kernels of `../PartB` with the same inputs, timing rule (300 ms warm-up, min of 10, CUDA events) and csv line as `../memopt`: `./bench_b <b_naive\|b_tiled\|b_tiled_warp> Nk d [Nq]`. |
+| `torch_ref.py` | Reads the `--dump` files, checks PyTorch (fp32) against the C++ output and times `torch_naive` and `torch_sdpa`. |
+| `run_compare.sh` | All CPU, PyTorch, part B and memopt versions in one Slurm job, then OpenMP thread scaling. `sbatch run_compare.sh` (needs a CPU PyTorch in `~/venv-torch`). |
+| `plot.py` | Time vs N (prefill) and vs Nk (decoding) from the csv lines; `--versions a,b,c` selects lines. |
+| `plot_threads.py` | OpenMP thread scaling figure from the output of `run_compare.sh`. |
+| `run_euler.sh` | CPU-only sweep (older, serial/OpenMP). |
+| `results/` | Raw outputs and figures. `all_run1.txt`, `all_run2.txt` are the runs below. |
 
 The csv line has the columns of `../memopt/main.cu`:
 `csv,version,Nq,Nk,d,qk_ms,softmax_ms,pv_ms,total_ms,gflops,max_err,status`
-(the CPU and PyTorch versions have no per-stage times, shown as `-`).
+(CPU, PyTorch and part B have no per-stage times, shown as `-`).
 
-## Results (Euler, d = 64, 8 CPU threads, RTX 4000 Ada for the CUDA rows)
+## Results (Euler, d = 64)
 
-Prefill, total time in ms (best of runs; the CUDA times are kernel time only, without copies):
+Two jobs, both on the same node (euler04, **RTX 4000 SFF Ada**, 8 CPU threads); best of the two. All 174 result lines of each job pass (limit 1e-4). The numbers in `../memopt/README.md` are mostly from the faster RTX 4000 Ada, so do not mix the two. PyTorch here is the CPU build. CUDA times are kernel time only, without copies.
 
-| N | cpu_serial | cpu_omp | torch_naive | torch_sdpa | memopt v0 | memopt v3 |
-|---|---|---|---|---|---|---|
-| 1024 | 33.7 | 6.23 | 3.57 | 0.81 | 1.87 | 0.174 |
-| 4096 | 544 | 102 | 26.6 | 10.7 | 23.6 | 2.43 |
-| 8192 | 2176 | 401 | 76.6 | 44.1 | 91.7 | 9.23 |
+Prefill, total time in ms:
+
+| version | N = 1024 | 2048 | 4096 | 8192 |
+|---|---|---|---|---|
+| cpu_serial | 35.0 | 142 | 564 | 2268 |
+| cpu_blocked (1 thread) | 14.1 | 56.8 | 231 | 963 |
+| cpu_omp | 6.40 | 25.5 | 103 | 414 |
+| cpu_blocked_omp | 3.44 | 13.0 | 52.2 | 209 |
+| torch_naive (CPU) | 3.75 | 11.2 | 26.4 | 89.5 |
+| torch_sdpa (CPU) | 0.840 | 2.72 | 11.1 | 46.8 |
+| memopt v0 | 1.71 | 5.82 | 24.3 | 104 |
+| b_naive | 0.784 | 2.48 | 10.3 | 39.9 |
+| b_tiled | 0.524 | 1.46 | 6.21 | 24.1 |
+| b_tiled_warp | 0.208 | 0.886 | 4.32 | 18.3 |
+| memopt v1 | 0.238 | 0.907 | 4.32 | 17.4 |
+| memopt v3 | 0.169 | 0.570 | 2.92 | 11.5 |
+| memopt v4b | 0.095 | 0.257 | 1.41 | 5.43 |
+| memopt v4m | 0.084 | 0.258 | 1.29 | 5.43 |
+| memopt v6 | 0.074 | 0.244 | 1.35 | 5.33 |
 
 Decoding (Nq = 1), total time in ms:
 
-| Nk | cpu_serial | cpu_omp | torch_naive | torch_sdpa | memopt v0 | memopt v3 |
-|---|---|---|---|---|---|---|
-| 4096 | 0.130 | 0.151 | 0.051 | 0.058 | 0.400 | 0.207 |
-| 65536 | 2.13 | 2.50 | 5.90 | 0.985 | 7.97 | 3.00 |
+| version | Nk = 1024 | 4096 | 16384 | 65536 |
+|---|---|---|---|---|
+| cpu_serial | 0.033 | 0.134 | 0.535 | 2.26 |
+| torch_naive (CPU) | 0.018 | 0.053 | 0.180 | 5.79 |
+| torch_sdpa (CPU) | 0.021 | 0.061 | 0.198 | 1.42 |
+| memopt v0 | 0.098 | 0.366 | 1.44 | 7.28 |
+| b_tiled_warp | 0.032 | 0.106 | 0.473 | 2.00 |
+| memopt v1 | 0.032 | 0.094 | 0.343 | 3.15 |
+| memopt v3 | 0.054 | 0.189 | 0.730 | 2.91 |
+| memopt v4b | 0.060 | 0.206 | 0.789 | 3.14 |
+| memopt v6 | 0.043 | 0.126 | 0.470 | 1.86 |
+
+OpenMP thread scaling, N = 4096 (`results/compare_threads.pdf`):
+
+| threads | 1 | 2 | 4 | 8 |
+|---|---|---|---|---|
+| cpu_omp (ms) | 562 | 282 | 198 | 103 |
+| cpu_blocked_omp (ms) | 235 | 118 | 94.1 | 52.4 |
 
 Notes:
 
-1. All versions pass (max error about 1e-7, limit 1e-4); the C++ output also matches PyTorch.
-2. OpenMP scales well for prefill: at N = 4096, 1/2/4/8 threads take 558 / 279 / 140 / 102 ms (5.5x with 8 threads).
-3. For decoding, `cpu_omp` is not faster than `cpu_serial`. It splits over query rows and there is only one row. Splitting over the keys would be needed (partial max/sum per thread, then combine).
-4. Decoding with one query is a small amount of work (about 2 ms on the CPU at Nk = 65536), and there the CPU, PyTorch and the current CUDA versions are in the same range. The CUDA gain seen in prefill does not carry over to this case yet.
-5. The CPU/PyTorch numbers on the shared nodes were noisy in some runs (other jobs on the same node), so the tables use the best of three jobs (`results/`).
+1. Prefill, before and after at N = 4096: serial CPU 564 ms, best CUDA version (v4m) 1.29 ms, about 440x. Naive CUDA (memopt v0, 24.3 ms) to v4m is 19x.
+2. Reordering and blocking make one CPU thread 2.4x faster at N = 4096, and 2.0x with 8 threads.
+3. From 2 to 4 threads both OpenMP versions gain less than from 1 to 2 or 4 to 8. We did not look into why.
+4. For small problems the OpenMP versions have a floor of a few ms (for example cpu_omp takes 6 ms at N = 256, where cpu_serial takes 2.2 ms). We did not look into it.
+5. `b_naive` and `memopt v0` are both three-kernel naive versions but v0 is about 2.4x slower at N = 4096. v0 deliberately walks the row dimension with the thread index; choose which one is "naive" before quoting a speedup.
+6. Decoding is different: the work is small and the CPU (PyTorch) is as fast as or faster than the CUDA versions at every size here. The best CUDA version at Nk = 65536 is v6 (1.86 ms).
+7. `../PartB/naive.cu` uses `CUDART_INF_F` without including `math_constants.h`; the Makefile adds `-include math_constants.h` so it compiles.
 
 ## Results on the RTX 5090 machine
 

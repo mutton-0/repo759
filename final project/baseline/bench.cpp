@@ -27,6 +27,8 @@ struct Version {
 static const Version kVersions[] = {
     {"cpu_serial", attention_serial},
     {"cpu_omp", attention_omp},
+    {"cpu_blocked", attention_blocked},
+    {"cpu_blocked_omp", attention_blocked_omp},
 };
 
 static const double kTolerance = 1e-4;
@@ -137,7 +139,7 @@ int main(int argc, char** argv) {
     dump(dump_dir, "O.bin", O);
   }
 
-  const int threads = std::strcmp(ver->name, "cpu_omp") == 0 ? omp_get_max_threads() : 1;
+  const int threads = std::strstr(ver->name, "omp") != nullptr ? omp_get_max_threads() : 1;
   const double gflops = 4.0 * Nq * Nk * d / (best * 1e6);
   std::printf("version %s  Nq %d  Nk %d  d %d  threads %d\n", ver->name, Nq, Nk, d, threads);
   std::printf("time_ms total %.4f\n", best);
