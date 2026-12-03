@@ -25,6 +25,8 @@
 //   v4a v3 + register blocking, 2 x 2 outputs per thread (same limits as v3)
 //   v4b                         4 x 4
 //   v4c                         8 x 8
+//   v4m qk of v4c and pv of v4a (the best stage of each on Euler)
+//   v6  v4m + double-buffered shared tiles in pv
 
 void attention_memopt_v0(const float* Q, const float* K, const float* V,
                          float* O, int N, int d);
@@ -70,5 +72,16 @@ void attention_memopt_v4c(const float* Q, const float* K, const float* V,
 void attention_memopt_v4c_decode(const float* Q, const float* K,
                                  const float* V, float* O, int Nq, int Nk,
                                  int d);
+void attention_memopt_v4m(const float* Q, const float* K, const float* V,
+                          float* O, int N, int d);
+void attention_memopt_v4m_decode(const float* Q, const float* K,
+                                 const float* V, float* O, int Nq, int Nk,
+                                 int d);
+
+void attention_memopt_v6(const float* Q, const float* K, const float* V,
+                         float* O, int N, int d);
+void attention_memopt_v6_decode(const float* Q, const float* K,
+                                const float* V, float* O, int Nq, int Nk,
+                                int d);
 
 #endif

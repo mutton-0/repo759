@@ -7,6 +7,7 @@ Reads the "csv,..." lines (format of main.cu) and writes
   prefill.png  GFLOP/s vs N (Nq = Nk = N), one panel per d
   decode.png   time vs Nk for Nq = 1, one panel per d
   roofline.png GFLOP/s at N = 4096 against the roofline of the GPU
+  regblock.png prefill GFLOP/s of the register-tile sizes of v4
 and prints the tables used in README.md. Failed rows are skipped.
 """
 import os
@@ -17,10 +18,14 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-# one fixed color per version, so a version keeps its color in every figure
-VERSIONS = ["v0", "v1", "v2a", "v2b", "v3", "v4a", "v4b", "v4c"]
+# all versions, in ladder order (bars and tables)
+VERSIONS = ["v0", "v1", "v2a", "v2b", "v3", "v4a", "v4b", "v4c", "v4m", "v6"]
+# versions of the line charts and the roofline, one fixed color each
+LINES = ["v0", "v1", "v2a", "v2b", "v3", "v4m", "v6"]
 COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300",
-          "#6250d6", "#e34948"]
+          "#6250d6"]
+# register-tile sizes of v4 (ordered): one blue ramp, darker = larger tile
+TILES = {"v4a": "#86b6ef", "v4b": "#2a78d6", "v4c": "#104281"}
 STAGES = [("qk", "#2a78d6"), ("softmax", "#eb6834"), ("pv", "#1baf7a")]
 INK, MUTED, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 
@@ -61,13 +66,13 @@ def read(files):
     return rows, gpus.pop() if gpus else "", hw
 
 
-def versions_in(rows):
+def versions_in(rows, order=VERSIONS):
     seen = {k[0] for k in rows}
-    return [v for v in VERSIONS if v in seen]
+    return [v for v in order if v in seen]
 
 
 def color(v):
-    return COLORS[VERSIONS.index(v)]
+    return COLORS[LINES.index(v)] if v in LINES else TILES.get(v, MUTED)
 
 
 def label_gpu(fig, gpu):
@@ -108,7 +113,7 @@ def panels(rows, out, gpu, name, decode):
     fig, axes = plt.subplots(1, len(ds), figsize=(5.0 * len(ds), 3.8),
                              squeeze=False)
     for ax, d in zip(axes[0], ds):
-        for v in versions_in(rows):
+        for v in versions_in(rows, LINES):
             pts = sorted((k[2], r) for k, r in rows.items()
                          if k[0] == v and k[3] == d
                          and (k[1] == 1) == decode and (decode or k[1] == k[2]))
@@ -157,7 +162,7 @@ def roofline(rows, out, gpu, hw, N=4096):
     print(f"\nroofline, N = {N}: version, d, intensity, GFLOP/s, % of roof")
     for d, marker in [(64, "o"), (128, "s")]:
         ai = 4.0 * N * N * d / (16.0 * N * N + 16.0 * N * d)
-        vs = versions_in(rows)
+        vs = versions_in(rows, LINES)
         for i, v in enumerate(vs):
             if (v, N, N, d) not in rows:
                 continue
@@ -180,6 +185,35 @@ def roofline(rows, out, gpu, hw, N=4096):
     fig.tight_layout()
     label_gpu(fig, gpu)
     fig.savefig(f"{out}/roofline.png")
+
+
+def regblock(rows, out, gpu):
+    ds = sorted({k[3] for k in rows})
+    vs = versions_in(rows, ["v3"] + list(TILES))
+    if len(vs) < 2:
+        return
+    names = {"v3": "v3 (1 output / thread)", "v4a": "v4a (2 x 2)",
+             "v4b": "v4b (4 x 4)", "v4c": "v4c (8 x 8)"}
+    fig, axes = plt.subplots(1, len(ds), figsize=(5.0 * len(ds), 3.8),
+                             squeeze=False)
+    for ax, d in zip(axes[0], ds):
+        for v in vs:
+            pts = sorted((k[2], r["gflops"]) for k, r in rows.items()
+                         if k[0] == v and k[3] == d and k[1] == k[2])
+            ax.plot([p[0] for p in pts], [p[1] for p in pts], marker="o",
+                    color=color(v), lw=2, ms=5, label=names[v],
+                    ls="--" if v == "v3" else "-")
+        ax.set_xscale("log", base=2)
+        ax.set_yscale("log")
+        ax.set_xlabel("N (Nq = Nk = N)")
+        ax.set_ylabel("GFLOP/s")
+        ax.set_title(f"Register tile per thread, prefill, d = {d}",
+                     color=INK)
+    handles, labels = axes[0][0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=len(labels))
+    fig.tight_layout(rect=(0, 0.02, 1, 0.92))
+    label_gpu(fig, gpu)
+    fig.savefig(f"{out}/regblock.png")
 
 
 def table(rows, d, decode):
@@ -214,10 +248,12 @@ def main():
     panels(rows, out, gpu, "prefill", decode=False)
     panels(rows, out, gpu, "decode", decode=True)
     roofline(rows, out, gpu, hw)
+    regblock(rows, out, gpu)
     for d in sorted({k[3] for k in rows}):
         table(rows, d, decode=False)
         table(rows, d, decode=True)
-    print(f"\nwrote {out}/ladder.png, prefill.png, decode.png, roofline.png")
+    print(f"\nwrote {out}/ladder.png, prefill.png, decode.png, roofline.png,"
+          " regblock.png")
 
 
 if __name__ == "__main__":

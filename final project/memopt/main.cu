@@ -30,6 +30,8 @@ extern const AttentionStages kV3;
 extern const AttentionStages kV4a;
 extern const AttentionStages kV4b;
 extern const AttentionStages kV4c;
+extern const AttentionStages kV4m;
+extern const AttentionStages kV6;
 static const std::vector<Version> kVersions = {
     {"v0", &kV0},
     {"v1", &kV1},
@@ -39,6 +41,8 @@ static const std::vector<Version> kVersions = {
     {"v4a", &kV4a},
     {"v4b", &kV4b},
     {"v4c", &kV4c},
+    {"v4m", &kV4m},
+    {"v6", &kV6},
 };
 
 // Untimed runs until this much GPU time has passed: each run of the program

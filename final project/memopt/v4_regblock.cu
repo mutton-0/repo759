@@ -12,8 +12,10 @@
 //   qk: 2 T float4 loads for 4 T^2 FMAs -> 1 / (2 T)
 //   pv: T + 4 float4 loads for 16 T FMAs
 // v4a / v4b / v4c are T = 2 / 4 / 8: more reuse per thread, but more
-// registers per thread and fewer blocks. The loops over the register arrays
-// must be fully unrolled, otherwise the arrays go to local memory.
+// registers per thread and fewer blocks. v4m mixes the best T of each
+// kernel on Euler (qk T = 8, pv T = 2) and is the base of v6. The loops
+// over the register arrays must be fully unrolled, otherwise the arrays go
+// to local memory.
 // softmax is v3's. Needs d % 4 == 0 and Nk % 4 == 0 like v3, else falls back.
 #include <cmath>
 
@@ -165,6 +167,7 @@ static void pv(const float* S, const float* V, float* O, int Nq, int Nk,
 extern const AttentionStages kV4a = {qk<2>, softmax, pv<2>};
 extern const AttentionStages kV4b = {qk<4>, softmax, pv<4>};
 extern const AttentionStages kV4c = {qk<8>, softmax, pv<8>};
+extern const AttentionStages kV4m = {qk<8>, softmax, pv<2>};
 
 void attention_memopt_v4a(const float* Q, const float* K, const float* V,
                           float* O, int N, int d) {
@@ -197,4 +200,15 @@ void attention_memopt_v4c_decode(const float* Q, const float* K,
                                  const float* V, float* O, int Nq, int Nk,
                                  int d) {
   run_attention(kV4c, Q, K, V, O, Nq, Nk, d);
+}
+
+void attention_memopt_v4m(const float* Q, const float* K, const float* V,
+                          float* O, int N, int d) {
+  run_attention(kV4m, Q, K, V, O, N, N, d);
+}
+
+void attention_memopt_v4m_decode(const float* Q, const float* K,
+                                 const float* V, float* O, int Nq, int Nk,
+                                 int d) {
+  run_attention(kV4m, Q, K, V, O, Nq, Nk, d);
 }

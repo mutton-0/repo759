@@ -84,7 +84,8 @@ timing, which makes repeated jobs agree within 3.4% (see
 | v2a / v2b | `v2_smem_pad.cu` | shared-memory tiles without / with padding (bank conflicts) | done |
 | v3 | `v3_float4.cu` | `float4` vectorized loads | done |
 | v4a / v4b / v4c | `v4_regblock.cu` | register blocking: each thread computes 2 x 2 / 4 x 4 / 8 x 8 outputs | done |
-| v6 | `v6_double_buffer.cu` | double buffering of the shared-memory tiles | todo |
+| v4m | `v4_regblock.cu` | qk of v4c + pv of v4a (best stage of each), base of v6 | done |
+| v6 | `v6_double_buffer.cu` | v4m + double buffering of the shared tiles in pv | done |
 
 Loop unrolling (planned as v5) is not a separate version: the inner loops
 of v2-v3 have compile-time trip counts and are already unrolled by the
@@ -138,6 +139,9 @@ On Euler (compute nodes only), from this folder:
 - `sbatch ncu_euler.sh v3 v4a v4b v4c`: Nsight Compute counters for the
   given versions (N = 2048, d = 64), including registers per thread,
   shared memory per block and theoretical / achieved occupancy.
+- `sbatch ncu_pv.sh`: Nsight Compute on the pv kernel in steady state
+  (warm L2, `--cache-control none`) for the decoding shape and for v4m vs
+  v6 (DRAM bytes, L2 hit rate, achieved occupancy, stall reasons).
 
 Figures and tables from the output (Python with matplotlib):
 
@@ -147,7 +151,8 @@ python plot.py results/<file>.txt --out figures
 
 writes `figures/ladder.png` (time per stage per version at N = 4096,
 d = 64), `figures/prefill.png` (GFLOP/s vs N), `figures/decode.png` (time
-vs Nk) and `figures/roofline.png`, and prints the markdown tables of the
+vs Nk), `figures/roofline.png` and `figures/regblock.png` (the register
+tiles of v4), and prints the markdown tables of the
 results section. Several outputs of the same GPU model can be given; the
 best time per point is used. The raw
 Euler outputs are kept in `results/`.
@@ -776,3 +781,54 @@ than v4b; v6 starts from that combination.
 Correctness: all three pass at every size of the sweep and at sizes that
 are not multiples of the tiles (N = 1000, 1001, 333; d = 60; Nq = 3, 7);
 for d = 62 or Nk % 4 != 0 the stages fall back to v3 as in v3.
+
+### v6: double buffering (`v6_double_buffer.cu`)
+
+**Base: v4m.** v4 showed that the best register tile differs per kernel,
+so v4m takes the qk of v4c (8 x 8 per thread) and the pv of v4a (2 x 4).
+v6 changes only the pv of v4m, so v4m -> v6 is the gain of double
+buffering alone.
+
+**Why pv.** Every tile step of v4's pv is: load the next 32 keys of P and
+V from global into shared memory, `__syncthreads()`, compute, sync. While
+the loads are in flight the block has nothing to do, and pv has few warps
+to switch to: only N x d outputs, 128 blocks at N = 4096 (d = 64) and an
+achieved occupancy of about 20% (v4 notes). v6 keeps two shared buffers:
+
+    load tile 0 -> registers -> buffer 0, sync
+    for each tile t:
+        issue the global loads of tile t + 1 into registers
+        compute on buffer t % 2          (the loads complete meanwhile)
+        store the registers into buffer (t + 1) % 2
+        sync                              (one sync per tile instead of two)
+
+Buffer (t + 1) % 2 was last read in step t - 1, before that step's sync,
+so one barrier per tile is enough. The cost: 25.6 KB of shared memory per
+block instead of 12.8 KB, and 67 registers per thread instead of 48 (the
+prefetched tile lives in registers). Both still allow 3 blocks per SM,
+more than pv's grid can use.
+
+**Why not qk.** qk's loop over d has only d / 32 = 2 steps (d = 64), so
+there is almost nothing to overlap, and two buffers of the 8 x 8 tiles
+(2 x 36.9 KB) would exceed the 48 KB of static shared memory per block.
+
+Correctness: v6 passes at all sizes of the sweep and at N = 32, 36, 333,
+1000, 1001, d = 60, Nq = 1, 7; d = 62 and Nk % 4 != 0 fall back to v3.
+
+### Prefill vs decoding (TA comment)
+
+The decoding shape (one query row against a long KV cache) reacts to the
+optimizations differently from prefill (sweep tables above):
+
+- pv takes over 90% of the time, and it runs on d / 64 or d / 32 blocks,
+  i.e. 1-4 of the 48 SMs. The tiled versions also compute a whole tile of
+  16 T or 32 rows of which only one is real.
+- v1, the simplest coalesced version, is the fastest up to Nk = 16384,
+  because its threads outside the query row return at once.
+- At Nk = 65536 v1's pv gets 8.8x slower for 4x the keys. Hypothesis: v1
+  transposes K into a second buffer, so K, its transpose and V (16 MB
+  each at d = 64) no longer fit in the 40 MB L2 together, and V is read
+  from DRAM by only two warps, which exposes the full DRAM latency. The
+  tiled versions do not transpose (K + V = 32 MB fit in L2) and grow
+  linearly. `ncu_pv.sh` checks this with the DRAM bytes and L2 hit rate
+  of pv in steady state (results below).
