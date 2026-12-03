@@ -146,7 +146,7 @@ def roofline(rows, out, gpu, hw, N=4096):
     fig, ax = plt.subplots(figsize=(6.4, 4.4))
     xs = [2 ** (i / 8) for i in range(0, 8 * 12 + 1)]
     ax.plot(xs, [min(peak, hw["bw"] * x) for x in xs], color=INK, lw=1.5)
-    ax.text(1.1, hw["bw"] * 4, f"DRAM {hw['bw']:.0f} GB/s", color=MUTED,
+    ax.text(1.1, hw["bw"] * 7, f"DRAM {hw['bw']:.0f} GB/s", color=MUTED,
             fontsize=8, ha="left", va="bottom")
     ax.text(N / 4 * 0.85, peak * 1.1, f"FP32 peak {peak / 1000:.1f} TFLOP/s "
             f"({mhz:.0f} MHz)", color=MUTED, fontsize=8, ha="right")
@@ -157,11 +157,14 @@ def roofline(rows, out, gpu, hw, N=4096):
     print(f"\nroofline, N = {N}: version, d, intensity, GFLOP/s, % of roof")
     for d, marker in [(64, "o"), (128, "s")]:
         ai = 4.0 * N * N * d / (16.0 * N * N + 16.0 * N * d)
-        for v in versions_in(rows):
+        vs = versions_in(rows)
+        for i, v in enumerate(vs):
             if (v, N, N, d) not in rows:
                 continue
             g = rows[(v, N, N, d)]["gflops"]
-            ax.plot(ai, g, marker, color=color(v), ms=8, mec="white",
+            # spread the versions a little sideways so they do not overlap
+            x = ai * 1.06 ** (i - (len(vs) - 1) / 2)
+            ax.plot(x, g, marker, color=color(v), ms=8, mec="white",
                     mew=1, label=v if d == 64 else None)
             roof = min(peak, hw["bw"] * ai)
             print(f"{v:4s} {d:4d} {ai:6.1f} {g:9.1f} {100 * g / roof:6.1f}")
@@ -171,6 +174,8 @@ def roofline(rows, out, gpu, hw, N=4096):
     ax.set_ylabel("GFLOP/s")
     ax.set_title(f"Roofline, N = {N} (circles d = 64, squares d = 128)",
                  color=INK)
+    ax.text(0.99, 0.02, "versions spread sideways for visibility",
+            transform=ax.transAxes, ha="right", fontsize=7, color=MUTED)
     ax.legend(loc="upper left", fontsize=8, ncol=2)
     fig.tight_layout()
     label_gpu(fig, gpu)

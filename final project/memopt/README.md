@@ -10,27 +10,31 @@ compared with the one before it. Each version is its own `.cu` file.
 
 ## Summary (updated with every version)
 
-Euler, RTX 4000 Ada, N = 4096, d = 64, all versions in one Slurm job, all
-pass (max error about 1e-7, limit 1e-4). Details and profiler evidence are
-in the notes per version below.
+Euler, RTX 4000 Ada, N = 4096, d = 64, best of two jobs (138759, 138760),
+all versions pass (max error about 1e-7, limit 1e-4). Details and profiler
+evidence are in the notes per version below.
 
 | Version | Optimization | Total (ms) | vs previous | vs v0 |
 |---|---|---|---|---|
-| v0 | naive baseline | 23.524 | - | 1.0x |
-| v1 | coalesced access | 3.003 | 7.83x | 7.8x |
-| v2a | shared-memory tiles (no padding) | 4.510 | 0.67x | 5.2x |
-| v2b | + padding of the qk tiles | 3.162 | 1.43x | 7.4x |
-| v3 | float4 (128-bit) loads | 2.421 | 1.31x | 9.7x |
-| v4a/b/c | register blocking (2x2 / 4x4 / 8x8 per thread) | pending | | |
+| v0 | naive baseline | 23.103 | - | 1.0x |
+| v1 | coalesced access | 3.076 | 7.51x | 7.5x |
+| v2a | shared-memory tiles (no padding) | 4.429 | 0.69x | 5.2x |
+| v2b | + padding of the qk tiles | 3.112 | 1.42x | 7.4x |
+| v3 | float4 (128-bit) loads | 2.384 | 1.31x | 9.7x |
+| v4a | register blocking, 2 x 2 per thread | 1.129 | 2.11x (vs v3) | 20.5x |
+| v4b | register blocking, 4 x 4 per thread | **1.021** | 2.34x (vs v3) | **22.6x** |
+| v4c | register blocking, 8 x 8 per thread | 1.051 | 2.27x (vs v3) | 22.0x |
+
+With d = 128 the best version is v4c: 42.60 -> 1.32 ms, 32x faster than v0.
 
 Main findings so far:
 
-1. **Coalescing (v0 -> v1, 7.8x).** Mapping `threadIdx.x` to the contiguous
+1. **Coalescing (v0 -> v1, 7.5x).** Mapping `threadIdx.x` to the contiguous
    dimension cuts global sectors per request from 32 to 4; the measured
-   gain is close to the predicted 8x.
-2. **Bank conflicts (v2a -> v2b, 1.43x).** Reading a K tile by column
+   gain (7.3-7.8x in all jobs) is close to the predicted 8x.
+2. **Bank conflicts (v2a -> v2b, 1.42x).** Reading a K tile by column
    gives a 32-way conflict (17 wavefronts per shared load instead of 1).
-   One float of padding per row removes all conflicts; qk gets 1.88x
+   One float of padding per row removes all conflicts; qk gets 1.9x
    faster.
 3. **Padding is not free.** Padding a tile that has no conflict (pv) breaks
    16-byte alignment, the compiler loses `LDS.128`, and pv gets slower.
@@ -40,23 +44,36 @@ Main findings so far:
    multiply-add, which v3 (float4) and v4 (register blocking) reduce.
 5. **float4 (v2b -> v3, 1.31x).** qk issues 4x fewer shared-load
    instructions (16.78 M -> 4.19 M, still no conflicts with 36-float rows)
-   and gets 1.94x faster. softmax and pv barely change at N = 4096 (see 6
-   and v4).
-6. **softmax is memory-bound after v1** (about 90% of the DRAM peak at
-   N = 4096); whether S fits in L2 (16.8 MB at N = 2048, 64 MB at
-   N = 4096) decides which limit it hits. float4 only helps softmax when S
-   is in L2 (1.21x at N = 2048, 1.01x at N = 4096).
-7. **Decoding (Nq = 1) is a different problem.** With one query row, pv
-   runs on 2 of the 48 SMs and takes 95% of the time; v2 and v3 do not
-   help there (sweep in the results section). The memory optimizations
-   fix how each thread accesses memory, not how many threads there are.
+   and gets 1.9x faster.
+6. **Register blocking (v3 -> v4, 2.3x at d = 64, 3.0x at d = 128).** Each
+   thread computes T x T outputs, so shared loads per FMA drop from 0.5 to
+   1 / (2T) in qk and from 1.25 to (T + 4) / 16T in pv, exactly as counted
+   by Nsight. **The best T differs per kernel** (TA comment on competing
+   resources): qk is fastest with T = 8 (3.7x vs v3) although only one
+   block fits per SM (168 registers per thread, 17% occupancy); pv is
+   fastest with T = 2 (3.4x), because pv has only N x d outputs and a
+   larger T leaves SMs without work (32 blocks for 48 SMs at T = 8).
+7. **After v4 the unfused design is near its limit.** S (N x N) must go
+   through DRAM four times; on the roofline of this design v4b reaches
+   74% (d = 64). softmax, already at DRAM speed since v1, is now 40% of
+   the time. The next big step is not to write S at all (fused kernel,
+   part D).
+8. **The cache size decides the limit.** S fits in the 40 MB L2 up to
+   N = 2048 (16.8 MB) and not at N = 4096 (64 MB): softmax takes 11x
+   longer for 4x the data, and GFLOP/s drops for all versions.
+9. **Decoding (Nq = 1) is a different problem.** With one query row pv
+   takes over 90% of the time and runs on 2 of the 48 SMs; the simple v1
+   is the fastest version up to Nk = 16384. The memory optimizations fix
+   how each thread accesses memory, not how many threads there are.
 
 **Note on the GPUs.** The Euler `instruction` partition has two GPU models
 with the same chip (cc 8.9): RTX 4000 SFF Ada (70 W, 280 GB/s) and RTX 4000
 Ada (130 W, 360 GB/s). Slurm picks one per job, and the run script prints
-which. Times are only compared inside one job. The summary above is the
-latest job with all versions; the notes for v0-v2 and the full sweep
-(figures) were measured on the SFF card.
+which. Times are only compared within one GPU model. The summary and the
+sweep are from the RTX 4000 Ada; the notes for v0-v2 were measured on the
+SFF card. Since step 7 the driver warms the GPU up for 300 ms before
+timing, which makes repeated jobs agree within 3.4% (see
+"Reproducibility").
 
 ## Plan
 
@@ -167,23 +184,40 @@ csv,v1,4096,4096,64,...
 
 ## Results (Euler, cc 8.9)
 
-### Main size, N = 4096, d = 64
+### Main size, N = 4096
 
-Each row is "before -> after" for one optimization; the
-speedup is against the row above. All rows of a table come from the same
-Slurm job, so they can be compared directly.
+Each row is "before -> after" for one optimization; the speedup is against
+the row above (for v4a/b/c: against v3). Best of jobs 138759 and 138760
+(`results/ada_run1.txt`, `ada_run2.txt`), RTX 4000 Ada.
 
-RTX 4000 Ada (360 GB/s), job with v0-v3:
+d = 64:
 
 | Version | qk (ms) | softmax (ms) | pv (ms) | total (ms) | GFLOP/s | speedup vs previous | max err |
 |---|---|---|---|---|---|---|---|
-| v0 | 10.362 | 2.818 | 10.316 | 23.524 | 182.6 | - | 1.2e-07 |
-| v1 | 1.267 | 0.413 | 1.314 | 3.003 | 1430.0 | 7.83x | 9.0e-08 |
-| v2a | 2.865 | 0.413 | 1.227 | 4.510 | 952.4 | 0.67x | 9.0e-08 |
-| v2b | 1.521 | 0.414 | 1.223 | 3.162 | 1358.3 | 1.43x | 9.0e-08 |
-| v3 | 0.785 | 0.409 | 1.221 | 2.421 | 1774.2 | 1.31x | 7.9e-08 |
+| v0 | 10.126 | 2.791 | 10.147 | 23.103 | 185.9 | - | 1.2e-07 |
+| v1 | 1.309 | 0.415 | 1.353 | 3.076 | 1396.3 | 7.51x | 9.0e-08 |
+| v2a | 2.803 | 0.415 | 1.204 | 4.429 | 969.8 | 0.69x | 9.0e-08 |
+| v2b | 1.487 | 0.414 | 1.202 | 3.112 | 1380.2 | 1.42x | 9.0e-08 |
+| v3 | 0.772 | 0.408 | 1.196 | 2.384 | 1801.7 | 1.31x | 7.9e-08 |
+| v4a | 0.361 | 0.406 | 0.355 | 1.129 | 3802.6 | 2.11x | 7.9e-08 |
+| v4b | 0.234 | 0.410 | 0.374 | 1.021 | 4206.9 | 2.34x | 7.9e-08 |
+| v4c | 0.211 | 0.412 | 0.426 | 1.051 | 4088.1 | 2.27x | 7.9e-08 |
 
-RTX 4000 SFF Ada (280 GB/s), job 121247 with v0-v2b:
+d = 128:
+
+| Version | qk (ms) | softmax (ms) | pv (ms) | total (ms) | GFLOP/s | speedup vs previous | max err |
+|---|---|---|---|---|---|---|---|
+| v0 | 19.988 | 2.760 | 19.800 | 42.596 | 201.7 | - | 1.2e-07 |
+| v1 | 2.551 | 0.411 | 2.569 | 5.539 | 1550.9 | 7.69x | 8.5e-08 |
+| v2a | 5.483 | 0.409 | 2.192 | 8.100 | 1060.5 | 0.68x | 8.5e-08 |
+| v2b | 2.853 | 0.412 | 2.186 | 5.455 | 1574.5 | 1.48x | 8.5e-08 |
+| v3 | 1.429 | 0.405 | 2.192 | 4.034 | 2129.3 | 1.35x | 8.5e-08 |
+| v4a | 0.697 | 0.406 | 0.680 | 1.783 | 4818.3 | 2.26x | 8.5e-08 |
+| v4b | 0.474 | 0.408 | 0.511 | 1.397 | 6150.6 | 2.89x | 8.5e-08 |
+| v4c | 0.393 | 0.410 | 0.518 | 1.323 | 6492.7 | 3.05x | 8.5e-08 |
+
+Earlier record on the RTX 4000 SFF Ada (280 GB/s), job 121247, v0-v2b
+(old 3-run warm-up):
 
 | Version | qk (ms) | softmax (ms) | pv (ms) | total (ms) | GFLOP/s | speedup vs previous | max err |
 |---|---|---|---|---|---|---|---|
@@ -197,66 +231,91 @@ memory-bound softmax (360 vs 280 GB/s).
 
 ### Sweep over N, d and the decoding shape
 
-`results/sff_run1.txt`: one job on euler01, RTX 4000 SFF Ada (48 SMs,
-1560 MHz, peak 19.2 TFLOP/s FP32, 280 GB/s DRAM, 40 MB L2, from
-`./memopt info`). All 100 runs pass. Figures from `plot.py`:
+Best of jobs 138759 (euler04) and 138760 (euler03), both RTX 4000 Ada: 48
+SMs, 360 GB/s DRAM, 40 MB L2; `./memopt info` reports 2175 MHz and 26.7
+TFLOP/s FP32, the clock log shows up to 2385 MHz (29.3 TFLOP/s). All 160
+runs of each job pass. The earlier sweeps on the SFF card (v0-v3) are in
+`results/sff_run*.txt`. Figures from `plot.py`:
 
 ![time per stage](figures/ladder.png)
 ![prefill GFLOP/s](figures/prefill.png)
 ![decoding time](figures/decode.png)
+![roofline](figures/roofline.png)
 
-Prefill (Nq = Nk = N), total time in ms:
+Prefill (Nq = Nk = N), total time in ms, d = 64:
 
-| N | d = 64: v0 | v1 | v2a | v2b | v3 | d = 128: v0 | v1 | v2a | v2b | v3 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 256 | 0.309 | 0.026 | 0.042 | 0.031 | 0.027 | 0.280 | 0.037 | 0.054 | 0.039 | 0.031 |
-| 512 | 0.808 | 0.058 | 0.094 | 0.062 | 0.049 | 0.872 | 0.103 | 0.156 | 0.146 | 0.084 |
-| 1024 | 2.607 | 0.199 | 0.322 | 0.206 | 0.162 | 2.936 | 0.412 | 0.569 | 0.470 | 0.250 |
-| 2048 | 8.883 | 0.717 | 1.175 | 0.788 | 0.571 | 12.722 | 1.607 | 2.268 | 1.814 | 0.950 |
-| 4096 | 24.052 | 3.345 | 5.393 | 3.762 | 2.816 | 45.770 | 6.994 | 8.923 | 7.970 | 4.406 |
-| 8192 | 103.117 | 16.619 | 18.768 | 14.607 | 12.288 | 194.467 | 30.966 | 33.467 | 24.944 | 19.586 |
+| N | v0 | v1 | v2a | v2b | v3 | v4a | v4b | v4c |
+|---|---|---|---|---|---|---|---|---|
+| 256 | 0.206 | 0.026 | 0.039 | 0.031 | 0.027 | **0.024** | 0.028 | 0.039 |
+| 512 | 0.534 | 0.059 | 0.086 | 0.062 | 0.050 | **0.040** | 0.047 | 0.062 |
+| 1024 | 1.717 | 0.199 | 0.294 | 0.208 | 0.163 | **0.083** | 0.092 | 0.120 |
+| 2048 | 5.862 | 0.694 | 1.022 | 0.690 | 0.508 | 0.241 | **0.205** | 0.257 |
+| 4096 | 23.103 | 3.076 | 4.429 | 3.112 | 2.384 | 1.129 | **1.021** | 1.051 |
+| 8192 | 89.812 | 12.108 | 17.183 | 11.946 | 9.047 | 4.602 | 3.716 | **3.685** |
 
-Decoding (Nq = 1), total time in ms:
+d = 128:
 
-| Nk | d = 64: v0 | v1 | v2a | v2b | v3 | d = 128: v0 | v1 | v2a | v2b | v3 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 1024 | 0.099 | 0.036 | 0.061 | 0.057 | 0.055 | 0.102 | 0.035 | 0.069 | 0.061 | 0.058 |
-| 4096 | 0.372 | 0.106 | 0.211 | 0.200 | 0.193 | 0.382 | 0.101 | 0.235 | 0.212 | 0.206 |
-| 16384 | 1.464 | 0.392 | 0.811 | 0.769 | 0.741 | 1.500 | 0.371 | 0.899 | 0.814 | 0.793 |
-| 65536 | 7.492 | 3.389 | 3.269 | 3.103 | 2.953 | 9.366 | 3.509 | 4.052 | 3.722 | 3.562 |
+| N | v0 | v1 | v2a | v2b | v3 | v4a | v4b | v4c |
+|---|---|---|---|---|---|---|---|---|
+| 256 | 0.279 | 0.037 | 0.055 | 0.040 | 0.032 | **0.026** | 0.032 | 0.046 |
+| 512 | 0.867 | 0.103 | 0.156 | 0.110 | 0.085 | **0.046** | 0.051 | 0.069 |
+| 1024 | 2.918 | 0.346 | 0.512 | 0.340 | 0.252 | 0.120 | **0.106** | 0.134 |
+| 2048 | 10.875 | 1.323 | 1.959 | 1.306 | 0.950 | 0.369 | 0.303 | **0.299** |
+| 4096 | 42.596 | 5.539 | 8.100 | 5.455 | 4.034 | 1.783 | 1.397 | **1.323** |
+| 8192 | 168.607 | 22.171 | 32.140 | 21.630 | 15.995 | 6.811 | 5.417 | **4.828** |
+
+Decoding (Nq = 1), total time in ms, d = 64:
+
+| Nk | v0 | v1 | v2a | v2b | v3 | v4a | v4b | v4c |
+|---|---|---|---|---|---|---|---|---|
+| 1024 | 0.099 | **0.033** | 0.061 | 0.057 | 0.055 | 0.048 | 0.060 | 0.087 |
+| 4096 | 0.369 | **0.094** | 0.210 | 0.198 | 0.191 | 0.163 | 0.208 | 0.301 |
+| 16384 | 1.447 | **0.347** | 0.806 | 0.764 | 0.737 | 0.622 | 0.799 | 1.171 |
+| 65536 | 7.366 | 2.937 | 3.238 | 3.073 | 2.922 | **2.469** | 3.158 | 4.669 |
+
+d = 128:
+
+| Nk | v0 | v1 | v2a | v2b | v3 | v4a | v4b | v4c |
+|---|---|---|---|---|---|---|---|---|
+| 1024 | 0.102 | **0.035** | 0.069 | 0.061 | 0.057 | 0.049 | 0.064 | 0.094 |
+| 4096 | 0.379 | **0.101** | 0.235 | 0.213 | 0.198 | 0.166 | 0.213 | 0.310 |
+| 16384 | 1.482 | **0.371** | 0.893 | 0.810 | 0.759 | 0.631 | 0.811 | 1.192 |
+| 65536 | 8.992 | **3.089** | 3.956 | 3.626 | 3.349 | 3.236 | 3.964 | 5.474 |
 
 What the sweep shows:
 
-- **v3 is the fastest prefill version at every size from N = 512 on**, for
-  both d. Against v0 it is 8.5x (d = 64) and 10.4x (d = 128) faster at
-  N = 4096. The gain of v3 over v1 is larger for d = 128 (1.59x vs 1.19x
-  at N = 4096): qk does twice the work per element of S, so the part that
-  v3 speeds up is a larger share.
-- **Still far from the peak.** The best v3 point is 1880 GFLOP/s (d = 64)
-  and 2260 GFLOP/s (d = 128) at N = 2048, about 10-12% of the 19.2
-  TFLOP/s FP32 peak. The matrix products are limited by load instructions,
-  not by arithmetic (v2 and v3 notes), which is what v4 addresses.
-- **GFLOP/s drops after N = 2048 for every version: S leaves the L2.**
-  S is 16.8 MB at N = 2048 (fits in the 40 MB L2) and 64 MB at N = 4096
-  (does not). The softmax of v3 takes 0.035 ms at N = 2048 and 0.513 ms
-  at N = 4096: 14.7x longer for 4x the data, because it now runs at DRAM
-  speed (262 GB/s counting one read and one write, 93% of 280 GB/s).
-- **softmax becomes a larger share as the products get faster:** 13% of
-  the time in v0, 18% in v3 at N = 4096. It is already at the DRAM limit,
-  so the only way to remove it is not to write S to memory at all (the
-  fused kernel of part D).
-- **Decoding (Nq = 1) does not benefit from v2 and v3.** At Nk = 65536,
-  d = 64, pv takes 2.82 of v3's 2.95 ms (95%), and the GPU reaches about
-  6 GFLOP/s. pv launches d / 32 = 2 blocks, so only 2 of the 48 SMs work;
-  each block also computes all 32 query rows of its tile although only
-  one is real (one 32-key tile takes about 1.4 us, ~2150 cycles, on one
-  SM). For v0 the problem is the softmax instead (5.70 of 7.49 ms), with
-  one thread walking the whole row.
-- **In decoding v1 is the fastest version up to Nk = 16384** (1.9x faster
-  than v3), because its pv threads outside the single query row return
-  at once instead of computing a zero tile. At Nk = 65536 v1's pv
-  suddenly gets 8.9x slower for 4x the keys; we have not explained this
-  yet (step 9, prefill vs decoding).
+- **The best register tile grows with the problem.** v4a (2 x 2) is the
+  fastest for small N (up to 1024 at d = 64, 512 at d = 128), v4b (4 x 4)
+  at N = 2048-4096 for d = 64, and v4c (8 x 8) at N = 8192 and for d = 128
+  from N = 2048 on. A larger tile does fewer loads
+  per FMA but makes fewer, larger blocks; that only pays off when there
+  are enough blocks to fill the 48 SMs.
+- **Distance to the peak.** The best points are 5.2 TFLOP/s (d = 64, v4b,
+  N = 2048) and 7.2 TFLOP/s (d = 128, v4c, N = 2048), 18% and 25% of the
+  29.3 TFLOP/s FP32 peak (v3: 7%).
+- **Roofline of the unfused design.** With three kernels, S is written by
+  qk, read and written by softmax and read by pv: at least 16 N^2 bytes of
+  DRAM traffic for 4 N^2 d flops, i.e. an arithmetic intensity of about
+  d / 4 (15.8 FLOP/byte at d = 64, N = 4096). The roof there is
+  360 GB/s x 15.8 = 5.7 TFLOP/s. v4b reaches 74% of it at d = 64 and v4c
+  58% at d = 128 (v3: 32% and 19%). A fused kernel that never writes S
+  (part D) has an intensity of about N / 4 = 1024 and would be limited by
+  compute instead.
+- **The L2 cliff.** S is 16.8 MB at N = 2048 (fits in the 40 MB L2) and
+  64 MB at N = 4096 (does not). The softmax of v4b takes 0.036 ms at
+  N = 2048 and 0.410 ms at N = 4096: 11.5x longer for 4x the data, now at
+  DRAM speed. GFLOP/s of every version drops after N = 2048.
+- **softmax becomes the largest single cost.** At N = 4096, d = 64 it is
+  12% of the time in v0, 17% in v3 and 40% in v4b. It runs at about 90%
+  of DRAM bandwidth since v1, so only fusion can remove it.
+- **Decoding (Nq = 1) does not follow the prefill ranking.** pv takes
+  over 90% of the time. v1 is the fastest up to Nk = 16384 (0.35 ms vs
+  0.62 ms for v4a at d = 64): its threads outside the single query row
+  return at once, while the tiled versions compute a whole tile of 16T
+  or 32 rows of which one is real, on d / 64 or d / 32 blocks (1-4 SMs).
+  v4c, with 128-row tiles, is the slowest tiled version. At Nk = 65536
+  v1's pv gets 8.8x slower for 4x the keys; we have not explained this
+  yet (step 8).
 
 ### Reproducibility and the GPU clock
 
@@ -284,16 +343,26 @@ heat; its boost clock simply varies by up to 1.33x, and:
 - the kernels limited by DRAM (softmax at N >= 4096) and v0 (mostly
   memory stalls) do not, within 1-2%.
 
-`./memopt info` reports 1560 MHz (`cudaDevAttrClockRate`), but the card
-runs above it, so the roofline uses the highest clock measured in the job.
+On the SFF card `./memopt info` reports 1560 MHz (`cudaDevAttrClockRate`),
+but the card runs above it, so the roofline uses the highest clock
+measured in the job.
 
 A likely part of the cause: each `./memopt` call is a new process that
 starts on an idle GPU, and the old warm-up (3 runs, a few ms at N = 4096)
 is shorter than the time the clock needs to boost. Since step 7 the driver
-warms up for 300 ms of GPU time before timing; the next runs show whether
-this makes the jobs agree. Comparisons are still only made inside one job, and
-`plot.py` combines repeated jobs of the same GPU model by taking the best
-time per point.
+warms up for 300 ms of GPU time before timing.
+
+**After the change** (step 7), two jobs on different nodes (138759 on
+euler04, 138760 on euler03, both RTX 4000 Ada) agree closely: over all
+prefill points with N >= 1024 the max/min ratio of the total time has a
+median of 1.025 and a maximum of 1.034. Their clock logs show 190-200 busy
+samples (25-30 before, as the GPU now spends most of the job working)
+with an average of 2307 and 2361 MHz. These two jobs ran on the other GPU
+model than the three SFF runs, so this is not a strict before/after test
+on the same card, but the clock is now steady during timing and the jobs
+agree. Comparisons are still made within one GPU model, and `plot.py`
+combines repeated jobs of the same model by taking the best time per
+point.
 
 ## Notes per optimization
 
@@ -626,7 +695,7 @@ What the numbers show:
 
 ### v4: register blocking (`v4_regblock.cu`)
 
-After v3 the matrix products still run at 10-12% of the FP32 peak, and the
+After v3 the whole attention runs at about 7% of the FP32 peak, and the
 notes above show why: every multiply-add needs a load from shared memory
 (v3 qk: 2 `LDS.128` per 4 FMAs). Register blocking makes each thread
 compute T x T outputs instead of one. For every step along the inner
@@ -659,31 +728,50 @@ Design points:
   `#pragma unroll`; otherwise the array goes to local memory (DRAM). The
   compiler reports 0 bytes of spill and stack frame for all three T.
 
-**Resources (TA comment: registers, shared memory and parallelism
-compete).** From `nvcc -Xptxas -v` for sm_89; occupancy is the theoretical
-one for Ada (64 K registers, 48 warps, 100 KB shared memory per SM) with
-256-thread blocks; grid for N = 4096, d = 64:
+**Resources and measured time (TA comment: registers, shared memory and
+parallelism compete).** Nsight Compute on Euler (`sbatch ncu_euler.sh v3
+v4a v4b v4c`, job 138761, `results/ncu_v3_v4.txt`), N = 2048, d = 64,
+first call of each kernel. Loads / FMA = shared-load warp instructions /
+FFMA warp instructions; every kernel executes the same 268.4 M FFMAs
+(2048 x 2048 x 64), only the loads change.
 
-| Kernel | T | Registers / thread | Shared memory / block | Blocks / SM | Occupancy | Blocks in grid | Loads / FMA |
-|---|---|---|---|---|---|---|---|
-| qk | 2 (v4a) | 52 | 9.0 KB | 4 | 67% | 16384 | 0.25 |
-| qk | 4 (v4b) | 56 | 18.0 KB | 4 | 67% | 4096 | 0.125 |
-| qk | 8 (v4c) | 168 | 36.0 KB | 1 | 17% | 1024 | 0.0625 |
-| pv | 2 (v4a) | 48 | 12.5 KB | 5 | 83% | 128 | 0.19 |
-| pv | 4 (v4b) | 56 | 17.0 KB | 4 | 67% | 64 | 0.125 |
-| pv | 8 (v4c) | 75 | 26.0 KB | 3 | 50% | 32 | 0.094 |
+| Kernel | Version | Registers / thread | Shared mem / block | Theoretical occupancy | Achieved occupancy | Blocks | Shared-load instr. | Loads / FMA | ncu time (us) |
+|---|---|---|---|---|---|---|---|---|---|
+| qk | v3 | 42 | 9.2 KB | 67% | 66% | 4096 | 4.19 M | 0.5 | 302 |
+| qk | v4a (T = 2) | 44 | 9.2 KB | 83% | 80% | 4096 | 2.10 M | 0.25 | 122 |
+| qk | v4b (T = 4) | 56 | 18.4 KB | 67% | 62% | 1024 | 1.05 M | 0.125 | **77** |
+| qk | v4c (T = 8) | 168 | 36.9 KB | 17% | 17% | 256 | 0.52 M | 0.0625 | 83 |
+| pv | v3 | 38 | 8.2 KB | 67% | 67% | 128 | 10.49 M | 1.25 | 451 |
+| pv | v4a (T = 2) | 48 | 12.8 KB | 83% | 23% | 64 | 1.57 M | 0.19 | **192** |
+| pv | v4b (T = 4) | 56 | 17.4 KB | 67% | 17% | 32 | 1.05 M | 0.125 | 215 |
+| pv | v4c (T = 8) | 75 | 26.6 KB | 50% | 17% | 16 | 0.79 M | 0.094 | 294 |
 
-The trade-off differs between the two kernels:
+- The load counts match the design exactly (1 / 2T in qk, (T + 4) / 16T in
+  pv), there are no spills, and the wavefronts per shared load stay at
+  about 3 as in v3 (v4b's qk shows 2% bank conflicts, negligible).
+- **qk:** each step of T roughly halves the loads, and the time follows
+  until T = 8: there 168 registers per thread allow only one block of 8
+  warps per SM (17% occupancy), too few warps to hide the latency, and at
+  N = 2048 T = 4 is faster. At N = 4096 (4x more blocks) T = 8 wins
+  (0.211 vs 0.234 ms).
+- **pv:** the theoretical occupancy is fine, but the achieved one is only
+  17-23%: pv has N x d outputs, so at N = 2048 there are only 64 / 32 /
+  16 blocks for 48 SMs. With T = 8 two thirds of the SMs have nothing to
+  do. A smaller T is faster even though it needs more loads per FMA.
 
-- qk produces N^2 outputs, so even with 8 x 8 per thread there are 1024
-  blocks (21 per SM). Larger T means fewer loads per FMA, but at T = 8 the
-  168 registers leave room for only one block (8 warps) per SM.
-- pv produces only N x d outputs (d = 64). With T = 4 there are 64 blocks
-  for 48 SMs, with T = 8 only 32, so 16 SMs get no work at all. For pv a
-  small T keeps the GPU busy, at the cost of more loads per FMA.
+Measured with events (N = 4096, d = 64, results table above):
 
-So we expect a large T to win in qk and a small T in pv; the Euler results
-decide.
+| Stage | v3 | v4a | v4b | v4c |
+|---|---|---|---|---|
+| qk (ms) | 0.772 | 0.361 | 0.234 | **0.211** (3.7x) |
+| pv (ms) | 1.196 | **0.355** (3.4x) | 0.374 | 0.426 |
+| total (ms) | 2.384 | 1.129 | **1.021** (2.3x) | 1.051 |
+
+So the best tile is a property of the kernel and of the problem size, not
+of the GPU alone: qk (N^2 outputs) wants the largest tile its registers
+allow, pv (N d outputs) wants many small blocks. Taking the best stage of
+each version (qk T = 8, pv T = 2) would give about 0.98 ms, 4% better
+than v4b; v6 starts from that combination.
 
 Correctness: all three pass at every size of the sweep and at sizes that
 are not multiples of the tiles (N = 1000, 1001, 333; d = 60; Nq = 3, 7);
