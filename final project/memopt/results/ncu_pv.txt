@@ -1,0 +1,79 @@
+NVIDIA RTX 4000 SFF Ada Generation, 8.9
+make: 'memopt' is up to date.
+===== v1 16384 64 1
+csv,v1,1,16384,64,0.1282,0.0737,0.4076,0.6103,6.9,5.284e-08,PASS
+  pv_v1(const float *, const float *, float *, int, int, int) (2, 1, 1)x(32, 8, 1), Context 1, Stream 7, Device 0, CC 8.9
+    dram__bytes_read.sum                                                           Kbyte         6.27
+    gpu__time_duration.sum                                                            us       965.50
+    launch__grid_size                                                                               2
+    lts__t_sector_hit_rate.pct                                                         %        98.20
+    sm__warps_active.avg.pct_of_peak_sustained_active                                  %         2.10
+    smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio                inst            0
+    smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio        inst         6.18
+===== v1 65536 64 1
+csv,v1,1,65536,64,0.1690,0.1403,3.1621,3.4888,4.8,3.304e-08,PASS
+  pv_v1(const float *, const float *, float *, int, int, int) (2, 1, 1)x(32, 8, 1), Context 1, Stream 7, Device 0, CC 8.9
+    dram__bytes_read.sum                                                           Mbyte        16.74
+    gpu__time_duration.sum                                                            ms         5.70
+    launch__grid_size                                                                               2
+    lts__t_sector_hit_rate.pct                                                         %         5.60
+    sm__warps_active.avg.pct_of_peak_sustained_active                                  %         2.09
+    smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio                inst            0
+    smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio        inst        10.83
+===== v4m 16384 64 1
+csv,v4m,1,16384,64,0.0932,0.0410,0.9615,1.0977,3.8,5.843e-08,PASS
+    dram__bytes_read.sum                                                           Kbyte        14.46
+    gpu__time_duration.sum                                                            ms         1.93
+    launch__grid_size                                                                               1
+    lts__t_sector_hit_rate.pct                                                         %       100.21
+    sm__warps_active.avg.pct_of_peak_sustained_active                                  %        16.67
+    smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio                inst         0.39
+    smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio        inst         1.60
+===== v4m 65536 64 1
+csv,v4m,1,65536,64,0.1823,0.0471,3.3946,3.6250,4.6,3.304e-08,PASS
+    dram__bytes_read.sum                                                           Mbyte        16.54
+    gpu__time_duration.sum                                                            ms         8.59
+    launch__grid_size                                                                               1
+    lts__t_sector_hit_rate.pct                                                         %         4.64
+    sm__warps_active.avg.pct_of_peak_sustained_active                                  %        16.67
+    smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio                inst         0.47
+    smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio        inst         2.30
+===== v6 16384 64 1
+csv,v6,1,16384,64,0.0890,0.0451,0.6790,0.8152,5.1,5.843e-08,PASS
+  pv_v6(const float *, const float *, float *, int, int, int) (1, 1, 1)x(16, 16, 1), Context 1, Stream 7, Device 0, CC 8.9
+    dram__bytes_read.sum                                                           Kbyte        10.11
+    gpu__time_duration.sum                                                            ms         1.43
+    launch__grid_size                                                                               1
+    lts__t_sector_hit_rate.pct                                                         %       100.60
+    sm__warps_active.avg.pct_of_peak_sustained_active                                  %        16.67
+    smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio                inst         0.30
+    smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio        inst         1.03
+===== v6 65536 64 1
+csv,v6,1,65536,64,0.1740,0.0471,2.4904,2.7125,6.2,3.304e-08,PASS
+  pv_v6(const float *, const float *, float *, int, int, int) (1, 1, 1)x(16, 16, 1), Context 1, Stream 7, Device 0, CC 8.9
+    dram__bytes_read.sum                                                           Mbyte        16.52
+    gpu__time_duration.sum                                                            ms         6.11
+    launch__grid_size                                                                               1
+    lts__t_sector_hit_rate.pct                                                         %         4.59
+    sm__warps_active.avg.pct_of_peak_sustained_active                                  %        16.67
+    smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio                inst         0.30
+    smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio        inst         1.43
+===== v4m 4096 64
+csv,v4m,4096,4096,64,0.3430,0.5171,0.4608,1.3271,3236.3,7.931e-08,PASS
+    dram__bytes_read.sum                                                           Mbyte        63.54
+    gpu__time_duration.sum                                                            us       951.46
+    launch__grid_size                                                                             128
+    lts__t_sector_hit_rate.pct                                                         %        69.96
+    sm__warps_active.avg.pct_of_peak_sustained_active                                  %        41.86
+    smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio                inst         0.66
+    smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio        inst         2.66
+===== v6 4096 64
+csv,v6,4096,4096,64,0.3326,0.5140,0.4076,1.2624,3402.1,7.931e-08,PASS
+  pv_v6(const float *, const float *, float *, int, int, int) (1, 128, 1)x(16, 16, 1), Context 1, Stream 7, Device 0, CC 8.9
+    dram__bytes_read.sum                                                           Mbyte        64.29
+    gpu__time_duration.sum                                                            us       923.33
+    launch__grid_size                                                                             128
+    lts__t_sector_hit_rate.pct                                                         %        68.07
+    sm__warps_active.avg.pct_of_peak_sustained_active                                  %        37.46
+    smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio                inst         0.85
+    smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio        inst         1.48

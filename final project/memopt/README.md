@@ -10,29 +10,34 @@ compared with the one before it. Each version is its own `.cu` file.
 
 ## Summary (updated with every version)
 
-Euler, RTX 4000 Ada, N = 4096, d = 64, best of two jobs (138759, 138760),
-all versions pass (max error about 1e-7, limit 1e-4). Details and profiler
-evidence are in the notes per version below.
+Euler, RTX 4000 Ada, N = 4096, d = 64, all versions in one job (138785),
+all pass (max error about 1e-7, limit 1e-4). Details and profiler evidence
+are in the notes per version below.
 
 | Version | Optimization | Total (ms) | vs previous | vs v0 |
 |---|---|---|---|---|
-| v0 | naive baseline | 23.103 | - | 1.0x |
-| v1 | coalesced access | 3.076 | 7.51x | 7.5x |
-| v2a | shared-memory tiles (no padding) | 4.429 | 0.69x | 5.2x |
-| v2b | + padding of the qk tiles | 3.112 | 1.42x | 7.4x |
-| v3 | float4 (128-bit) loads | 2.384 | 1.31x | 9.7x |
-| v4a | register blocking, 2 x 2 per thread | 1.129 | 2.11x (vs v3) | 20.5x |
-| v4b | register blocking, 4 x 4 per thread | **1.021** | 2.34x (vs v3) | **22.6x** |
-| v4c | register blocking, 8 x 8 per thread | 1.051 | 2.27x (vs v3) | 22.0x |
+| v0 | naive baseline | 23.605 | - | 1.0x |
+| v1 | coalesced access | 3.076 | 7.67x | 7.7x |
+| v2a | shared-memory tiles (no padding) | 4.529 | 0.68x | 5.2x |
+| v2b | + padding of the qk tiles | 3.175 | 1.43x | 7.4x |
+| v3 | float4 (128-bit) loads | 2.430 | 1.31x | 9.7x |
+| v4a | register blocking, 2 x 2 per thread | 1.131 | 2.15x (vs v3) | 20.9x |
+| v4b | register blocking, 4 x 4 per thread | 1.025 | 2.37x (vs v3) | 23.0x |
+| v4c | register blocking, 8 x 8 per thread | 1.071 | 2.27x (vs v3) | 22.0x |
+| v4m | qk of v4c + pv of v4a | 0.984 | 2.47x (vs v3) | 24.0x |
+| v6 | v4m + double buffering in pv | **0.967** | 1.02x (vs v4m) | **24.4x** |
 
-With d = 128 the best version is v4c: 42.60 -> 1.32 ms, 32x faster than v0.
+With d = 128 the best version is v4c: 43.77 -> 1.32 ms, 33x faster than
+v0. In the decoding shape (Nq = 1) the gains are much smaller: at most
+4.2x (the simple v1, fastest up to Nk = 16384) and 3.9x for v6, the
+fastest at Nk = 65536.
 
-Main findings so far:
+Main findings:
 
-1. **Coalescing (v0 -> v1, 7.5x).** Mapping `threadIdx.x` to the contiguous
+1. **Coalescing (v0 -> v1, 7.7x).** Mapping `threadIdx.x` to the contiguous
    dimension cuts global sectors per request from 32 to 4; the measured
    gain (7.3-7.8x in all jobs) is close to the predicted 8x.
-2. **Bank conflicts (v2a -> v2b, 1.42x).** Reading a K tile by column
+2. **Bank conflicts (v2a -> v2b, 1.43x).** Reading a K tile by column
    gives a 32-way conflict (17 wavefronts per shared load instead of 1).
    One float of padding per row removes all conflicts; qk gets 1.9x
    faster.
@@ -45,34 +50,43 @@ Main findings so far:
 5. **float4 (v2b -> v3, 1.31x).** qk issues 4x fewer shared-load
    instructions (16.78 M -> 4.19 M, still no conflicts with 36-float rows)
    and gets 1.9x faster.
-6. **Register blocking (v3 -> v4, 2.3x at d = 64, 3.0x at d = 128).** Each
+6. **Register blocking (v3 -> v4, 2.4x at d = 64, 3.1x at d = 128).** Each
    thread computes T x T outputs, so shared loads per FMA drop from 0.5 to
    1 / (2T) in qk and from 1.25 to (T + 4) / 16T in pv, exactly as counted
-   by Nsight. **The best T differs per kernel** (TA comment on competing
-   resources): qk is fastest with T = 8 (3.7x vs v3) although only one
-   block fits per SM (168 registers per thread, 17% occupancy); pv is
-   fastest with T = 2 (3.4x), because pv has only N x d outputs and a
-   larger T leaves SMs without work (32 blocks for 48 SMs at T = 8).
-7. **After v4 the unfused design is near its limit.** S (N x N) must go
-   through DRAM four times; on the roofline of this design v4b reaches
-   74% (d = 64). softmax, already at DRAM speed since v1, is now 40% of
-   the time. The next big step is not to write S at all (fused kernel,
+   by Nsight. **The best T differs per kernel and per size** (TA comment
+   on competing resources): qk is fastest with T = 8 although only one
+   block fits per SM (168 registers, 17% occupancy); pv is fastest with
+   T = 2, because it has only N x d outputs and a larger T leaves SMs
+   without work. Combining the two (v4m) beats every single T at d = 64.
+7. **Double buffering helps where latency is exposed (v4m -> v6).** pv
+   gets 1.36x faster in decoding (1-2 blocks, long loop over the keys)
+   but only 1.02-1.12x in large prefill, where pv is limited by reading S
+   from DRAM. Nsight: stalls waiting for global loads per issued
+   instruction drop by 44% (2.66 -> 1.48).
+8. **After v4/v6 the unfused design is near its limit.** S (N x N) must go
+   through DRAM four times; on the roofline of this design v6 reaches 78%
+   (d = 64), and softmax, already at DRAM speed since v1, is 43% of the
+   time. The next big step is not to write S at all (fused kernel,
    part D).
-8. **The cache size decides the limit.** S fits in the 40 MB L2 up to
+9. **The cache size decides the limit.** S fits in the 40 MB L2 up to
    N = 2048 (16.8 MB) and not at N = 4096 (64 MB): softmax takes 11x
    longer for 4x the data, and GFLOP/s drops for all versions.
-9. **Decoding (Nq = 1) is a different problem.** With one query row pv
-   takes over 90% of the time and runs on 2 of the 48 SMs; the simple v1
-   is the fastest version up to Nk = 16384. The memory optimizations fix
-   how each thread accesses memory, not how many threads there are.
+10. **Prefill and decoding need different kernels** (TA comment). With one
+    query row there are only d / 64 to d / 32 blocks, pv takes over 90%
+    of the time, and the version ranking changes: the best prefill tile
+    (v4c, 22x) is the worst in decoding (1.2-1.6x), and v1 (7.7x in
+    prefill) is the fastest up to Nk = 16384. At Nk = 65536 the KV cache
+    no longer stays in L2 (Nsight: L2 hit rate of pv 98% -> 5%), and the
+    versions with more loads in flight win (v6).
 
 **Note on the GPUs.** The Euler `instruction` partition has two GPU models
 with the same chip (cc 8.9): RTX 4000 SFF Ada (70 W, 280 GB/s) and RTX 4000
 Ada (130 W, 360 GB/s). Slurm picks one per job, and the run script prints
-which. Times are only compared within one GPU model. The summary and the
-sweep are from the RTX 4000 Ada; the notes for v0-v2 were measured on the
-SFF card. Since step 7 the driver warms the GPU up for 300 ms before
-timing, which makes repeated jobs agree within 3.4% (see
+which. Times are only compared within one GPU model. The summary, the
+sweep and the Nsight run of step 7 are from the RTX 4000 Ada; the notes
+for v0-v2 and the Nsight run of step 8 are from the SFF card (each table
+says which). Since step 7 the driver warms the GPU up for 300 ms before
+timing, which makes repeated jobs agree within 4% (see
 "Reproducibility").
 
 ## Plan
@@ -192,34 +206,46 @@ csv,v1,4096,4096,64,...
 ### Main size, N = 4096
 
 Each row is "before -> after" for one optimization; the speedup is against
-the row above (for v4a/b/c: against v3). Best of jobs 138759 and 138760
-(`results/ada_run1.txt`, `ada_run2.txt`), RTX 4000 Ada.
+the row above (for v4a/b/c and v4m: against v3, for v6: against v4m). All
+rows from job 138785 (`results/ada_run3.txt`), RTX 4000 Ada.
 
 d = 64:
 
 | Version | qk (ms) | softmax (ms) | pv (ms) | total (ms) | GFLOP/s | speedup vs previous | max err |
 |---|---|---|---|---|---|---|---|
-| v0 | 10.126 | 2.791 | 10.147 | 23.103 | 185.9 | - | 1.2e-07 |
-| v1 | 1.309 | 0.415 | 1.353 | 3.076 | 1396.3 | 7.51x | 9.0e-08 |
-| v2a | 2.803 | 0.415 | 1.204 | 4.429 | 969.8 | 0.69x | 9.0e-08 |
-| v2b | 1.487 | 0.414 | 1.202 | 3.112 | 1380.2 | 1.42x | 9.0e-08 |
-| v3 | 0.772 | 0.408 | 1.196 | 2.384 | 1801.7 | 1.31x | 7.9e-08 |
-| v4a | 0.361 | 0.406 | 0.355 | 1.129 | 3802.6 | 2.11x | 7.9e-08 |
-| v4b | 0.234 | 0.410 | 0.374 | 1.021 | 4206.9 | 2.34x | 7.9e-08 |
-| v4c | 0.211 | 0.412 | 0.426 | 1.051 | 4088.1 | 2.27x | 7.9e-08 |
+| v0 | 10.376 | 2.818 | 10.367 | 23.605 | 182.0 | - | 1.2e-07 |
+| v1 | 1.309 | 0.416 | 1.351 | 3.076 | 1396.3 | 7.67x | 9.0e-08 |
+| v2a | 2.886 | 0.413 | 1.227 | 4.529 | 948.3 | 0.68x | 9.0e-08 |
+| v2b | 1.531 | 0.415 | 1.225 | 3.175 | 1352.6 | 1.43x | 9.0e-08 |
+| v3 | 0.789 | 0.410 | 1.226 | 2.430 | 1767.5 | 1.31x | 7.9e-08 |
+| v4a | 0.362 | 0.408 | 0.356 | 1.131 | 3799.2 | 2.15x | 7.9e-08 |
+| v4b | 0.236 | 0.409 | 0.377 | 1.025 | 4190.1 | 2.37x | 7.9e-08 |
+| v4c | 0.214 | 0.411 | 0.442 | 1.071 | 4009.1 | 2.27x | 7.9e-08 |
+| v4m | 0.213 | 0.411 | 0.354 | 0.984 | 4365.1 | 2.47x | 7.9e-08 |
+| v6 | 0.218 | 0.412 | 0.333 | 0.967 | 4444.0 | 1.02x | 7.9e-08 |
 
 d = 128:
 
 | Version | qk (ms) | softmax (ms) | pv (ms) | total (ms) | GFLOP/s | speedup vs previous | max err |
 |---|---|---|---|---|---|---|---|
-| v0 | 19.988 | 2.760 | 19.800 | 42.596 | 201.7 | - | 1.2e-07 |
-| v1 | 2.551 | 0.411 | 2.569 | 5.539 | 1550.9 | 7.69x | 8.5e-08 |
-| v2a | 5.483 | 0.409 | 2.192 | 8.100 | 1060.5 | 0.68x | 8.5e-08 |
-| v2b | 2.853 | 0.412 | 2.186 | 5.455 | 1574.5 | 1.48x | 8.5e-08 |
-| v3 | 1.429 | 0.405 | 2.192 | 4.034 | 2129.3 | 1.35x | 8.5e-08 |
-| v4a | 0.697 | 0.406 | 0.680 | 1.783 | 4818.3 | 2.26x | 8.5e-08 |
-| v4b | 0.474 | 0.408 | 0.511 | 1.397 | 6150.6 | 2.89x | 8.5e-08 |
-| v4c | 0.393 | 0.410 | 0.518 | 1.323 | 6492.7 | 3.05x | 8.5e-08 |
+| v0 | 20.566 | 2.791 | 20.366 | 43.766 | 196.3 | - | 1.2e-07 |
+| v1 | 2.555 | 0.411 | 2.572 | 5.543 | 1549.7 | 7.90x | 8.5e-08 |
+| v2a | 5.646 | 0.411 | 2.239 | 8.300 | 1034.9 | 0.67x | 8.5e-08 |
+| v2b | 2.943 | 0.412 | 2.232 | 5.589 | 1536.9 | 1.49x | 8.5e-08 |
+| v3 | 1.456 | 0.406 | 2.243 | 4.120 | 2085.2 | 1.36x | 8.5e-08 |
+| v4a | 0.700 | 0.404 | 0.682 | 1.788 | 4804.5 | 2.30x | 8.5e-08 |
+| v4b | 0.472 | 0.409 | 0.508 | 1.393 | 6168.1 | 2.96x | 8.5e-08 |
+| v4c | 0.393 | 0.410 | 0.516 | 1.323 | 6492.7 | 3.11x | 8.5e-08 |
+| v4m | 0.398 | 0.410 | 0.673 | 1.484 | 5786.5 | 2.78x | 8.5e-08 |
+| v6 | 0.396 | 0.412 | 0.643 | 1.454 | 5907.5 | 1.02x | 8.5e-08 |
+
+At d = 128 the pv of v4a (T = 2) is no longer the best (v4b's is), so v4m,
+which was put together from the d = 64 results, loses to v4c there. The
+best combination depends on d as well.
+
+The two jobs of step 7 (138759, 138760) agree with this one: the max/min
+ratio of the total time over the prefill points with N >= 1024 has a
+median of 1.025 and a maximum of 1.037.
 
 Earlier record on the RTX 4000 SFF Ada (280 GB/s), job 121247, v0-v2b
 (old 3-run warm-up):
@@ -236,91 +262,91 @@ memory-bound softmax (360 vs 280 GB/s).
 
 ### Sweep over N, d and the decoding shape
 
-Best of jobs 138759 (euler04) and 138760 (euler03), both RTX 4000 Ada: 48
-SMs, 360 GB/s DRAM, 40 MB L2; `./memopt info` reports 2175 MHz and 26.7
-TFLOP/s FP32, the clock log shows up to 2385 MHz (29.3 TFLOP/s). All 160
-runs of each job pass. The earlier sweeps on the SFF card (v0-v3) are in
-`results/sff_run*.txt`. Figures from `plot.py`:
+Job 138785 on euler04, RTX 4000 Ada: 48 SMs, 360 GB/s DRAM, 40 MB L2;
+`./memopt info` reports 2175 MHz and 26.7 TFLOP/s FP32, the clock log
+shows 2055-2325 MHz while busy (29.3 TFLOP/s at the highest clock seen in
+step 7). All 200 runs pass. Older sweeps: `results/ada_run1.txt`,
+`ada_run2.txt` (step 7, v0-v4c) and `results/sff_run*.txt` (SFF card).
+Figures from `plot.py` (the line charts show the main ladder; the register
+tiles of v4 have their own figure):
 
 ![time per stage](figures/ladder.png)
 ![prefill GFLOP/s](figures/prefill.png)
+![register tiles](figures/regblock.png)
 ![decoding time](figures/decode.png)
 ![roofline](figures/roofline.png)
 
-Prefill (Nq = Nk = N), total time in ms, d = 64:
+Prefill (Nq = Nk = N), total time in ms, best per row in bold, d = 64:
 
-| N | v0 | v1 | v2a | v2b | v3 | v4a | v4b | v4c |
-|---|---|---|---|---|---|---|---|---|
-| 256 | 0.206 | 0.026 | 0.039 | 0.031 | 0.027 | **0.024** | 0.028 | 0.039 |
-| 512 | 0.534 | 0.059 | 0.086 | 0.062 | 0.050 | **0.040** | 0.047 | 0.062 |
-| 1024 | 1.717 | 0.199 | 0.294 | 0.208 | 0.163 | **0.083** | 0.092 | 0.120 |
-| 2048 | 5.862 | 0.694 | 1.022 | 0.690 | 0.508 | 0.241 | **0.205** | 0.257 |
-| 4096 | 23.103 | 3.076 | 4.429 | 3.112 | 2.384 | 1.129 | **1.021** | 1.051 |
-| 8192 | 89.812 | 12.108 | 17.183 | 11.946 | 9.047 | 4.602 | 3.716 | **3.685** |
+| N | v0 | v1 | v2a | v2b | v3 | v4a | v4b | v4c | v4m | v6 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 256 | 0.211 | 0.028 | 0.040 | 0.032 | 0.028 | **0.024** | 0.029 | 0.040 | 0.030 | 0.027 |
+| 512 | 0.548 | 0.061 | 0.088 | 0.065 | 0.052 | 0.042 | 0.048 | 0.065 | 0.043 | **0.038** |
+| 1024 | 1.762 | 0.204 | 0.301 | 0.214 | 0.168 | 0.086 | 0.095 | 0.124 | 0.081 | **0.070** |
+| 2048 | 6.002 | 0.711 | 1.050 | 0.709 | 0.523 | 0.249 | 0.212 | 0.265 | 0.217 | **0.198** |
+| 4096 | 23.605 | 3.076 | 4.529 | 3.175 | 2.430 | 1.131 | 1.025 | 1.071 | 0.984 | **0.967** |
+| 8192 | 91.645 | 12.170 | 17.633 | 12.226 | 9.272 | 4.602 | 3.715 | **3.689** | 4.006 | 3.846 |
 
 d = 128:
 
-| N | v0 | v1 | v2a | v2b | v3 | v4a | v4b | v4c |
-|---|---|---|---|---|---|---|---|---|
-| 256 | 0.279 | 0.037 | 0.055 | 0.040 | 0.032 | **0.026** | 0.032 | 0.046 |
-| 512 | 0.867 | 0.103 | 0.156 | 0.110 | 0.085 | **0.046** | 0.051 | 0.069 |
-| 1024 | 2.918 | 0.346 | 0.512 | 0.340 | 0.252 | 0.120 | **0.106** | 0.134 |
-| 2048 | 10.875 | 1.323 | 1.959 | 1.306 | 0.950 | 0.369 | 0.303 | **0.299** |
-| 4096 | 42.596 | 5.539 | 8.100 | 5.455 | 4.034 | 1.783 | 1.397 | **1.323** |
-| 8192 | 168.607 | 22.171 | 32.140 | 21.630 | 15.995 | 6.811 | 5.417 | **4.828** |
+| N | v0 | v1 | v2a | v2b | v3 | v4a | v4b | v4c | v4m | v6 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 256 | 0.287 | 0.039 | 0.057 | 0.041 | 0.032 | **0.027** | 0.033 | 0.047 | 0.037 | 0.034 |
+| 512 | 0.893 | 0.106 | 0.161 | 0.113 | 0.088 | 0.048 | 0.053 | 0.071 | 0.051 | **0.045** |
+| 1024 | 3.009 | 0.355 | 0.527 | 0.349 | 0.259 | 0.124 | 0.109 | 0.138 | 0.113 | **0.102** |
+| 2048 | 11.196 | 1.350 | 2.018 | 1.345 | 0.976 | 0.369 | 0.303 | 0.307 | 0.297 | **0.293** |
+| 4096 | 43.766 | 5.543 | 8.300 | 5.589 | 4.120 | 1.788 | 1.393 | **1.323** | 1.484 | 1.454 |
+| 8192 | 173.319 | 22.306 | 33.004 | 22.160 | 16.320 | 6.814 | 5.436 | **4.834** | 5.570 | 5.506 |
 
 Decoding (Nq = 1), total time in ms, d = 64:
 
-| Nk | v0 | v1 | v2a | v2b | v3 | v4a | v4b | v4c |
-|---|---|---|---|---|---|---|---|---|
-| 1024 | 0.099 | **0.033** | 0.061 | 0.057 | 0.055 | 0.048 | 0.060 | 0.087 |
-| 4096 | 0.369 | **0.094** | 0.210 | 0.198 | 0.191 | 0.163 | 0.208 | 0.301 |
-| 16384 | 1.447 | **0.347** | 0.806 | 0.764 | 0.737 | 0.622 | 0.799 | 1.171 |
-| 65536 | 7.366 | 2.937 | 3.238 | 3.073 | 2.922 | **2.469** | 3.158 | 4.669 |
+| Nk | v0 | v1 | v2a | v2b | v3 | v4a | v4b | v4c | v4m | v6 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1024 | 0.101 | **0.033** | 0.063 | 0.059 | 0.057 | 0.049 | 0.062 | 0.090 | 0.055 | 0.045 |
+| 4096 | 0.379 | **0.098** | 0.216 | 0.204 | 0.197 | 0.167 | 0.213 | 0.311 | 0.172 | 0.131 |
+| 16384 | 1.486 | **0.356** | 0.828 | 0.788 | 0.758 | 0.640 | 0.820 | 1.208 | 0.652 | 0.488 |
+| 65536 | 7.517 | 2.984 | 3.332 | 3.164 | 3.017 | 2.538 | 3.257 | 4.807 | 2.582 | **1.928** |
 
 d = 128:
 
-| Nk | v0 | v1 | v2a | v2b | v3 | v4a | v4b | v4c |
-|---|---|---|---|---|---|---|---|---|
-| 1024 | 0.102 | **0.035** | 0.069 | 0.061 | 0.057 | 0.049 | 0.064 | 0.094 |
-| 4096 | 0.379 | **0.101** | 0.235 | 0.213 | 0.198 | 0.166 | 0.213 | 0.310 |
-| 16384 | 1.482 | **0.371** | 0.893 | 0.810 | 0.759 | 0.631 | 0.811 | 1.192 |
-| 65536 | 8.992 | **3.089** | 3.956 | 3.626 | 3.349 | 3.236 | 3.964 | 5.474 |
+| Nk | v0 | v1 | v2a | v2b | v3 | v4a | v4b | v4c | v4m | v6 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1024 | 0.104 | **0.036** | 0.071 | 0.064 | 0.058 | 0.051 | 0.065 | 0.097 | 0.062 | 0.052 |
+| 4096 | 0.390 | **0.104** | 0.241 | 0.218 | 0.205 | 0.170 | 0.218 | 0.318 | 0.179 | 0.138 |
+| 16384 | 1.531 | **0.382** | 0.922 | 0.837 | 0.782 | 0.651 | 0.835 | 1.230 | 0.674 | 0.511 |
+| 65536 | 9.214 | 3.148 | 4.080 | 3.732 | 3.481 | 3.303 | 4.090 | 5.633 | 3.376 | **2.355** |
 
 What the sweep shows:
 
 - **The best register tile grows with the problem.** v4a (2 x 2) is the
-  fastest for small N (up to 1024 at d = 64, 512 at d = 128), v4b (4 x 4)
-  at N = 2048-4096 for d = 64, and v4c (8 x 8) at N = 8192 and for d = 128
-  from N = 2048 on. A larger tile does fewer loads
-  per FMA but makes fewer, larger blocks; that only pays off when there
-  are enough blocks to fill the 48 SMs.
-- **Distance to the peak.** The best points are 5.2 TFLOP/s (d = 64, v4b,
-  N = 2048) and 7.2 TFLOP/s (d = 128, v4c, N = 2048), 18% and 25% of the
-  29.3 TFLOP/s FP32 peak (v3: 7%).
+  fastest single tile for small N (up to 1024 at d = 64, 512 at
+  d = 128), v4b (4 x 4) at N = 2048-4096 for d = 64, and v4c (8 x 8) at
+  N = 8192 and for d = 128 from N = 4096 on (`regblock.png`). A larger
+  tile does fewer loads per FMA but makes fewer, larger blocks; that only
+  pays off when there are enough blocks to fill the 48 SMs.
+- **v6 is the fastest version from N = 512 to 4096 at d = 64 and from
+  N = 512 to 2048 at d = 128**; at N = 256 v4a wins (more blocks), and
+  for the largest sizes v4c wins, because v6's pv (T = 2) is not the best
+  pv there.
+- **Distance to the peak.** The best point is 7.3 TFLOP/s (v6, d = 128,
+  N = 2048), 25% of the 29.3 TFLOP/s FP32 peak (v3: 7%).
 - **Roofline of the unfused design.** With three kernels, S is written by
   qk, read and written by softmax and read by pv: at least 16 N^2 bytes of
   DRAM traffic for 4 N^2 d flops, i.e. an arithmetic intensity of about
   d / 4 (15.8 FLOP/byte at d = 64, N = 4096). The roof there is
-  360 GB/s x 15.8 = 5.7 TFLOP/s. v4b reaches 74% of it at d = 64 and v4c
-  58% at d = 128 (v3: 32% and 19%). A fused kernel that never writes S
+  360 GB/s x 15.8 = 5.7 TFLOP/s. v6 reaches 78% of it at d = 64 and v4c
+  58% at d = 128 (v3: 31% and 19%). A fused kernel that never writes S
   (part D) has an intensity of about N / 4 = 1024 and would be limited by
   compute instead.
 - **The L2 cliff.** S is 16.8 MB at N = 2048 (fits in the 40 MB L2) and
-  64 MB at N = 4096 (does not). The softmax of v4b takes 0.036 ms at
-  N = 2048 and 0.410 ms at N = 4096: 11.5x longer for 4x the data, now at
-  DRAM speed. GFLOP/s of every version drops after N = 2048.
+  64 MB at N = 4096 (does not). softmax takes about 0.036 ms at N = 2048
+  and 0.41 ms at N = 4096: 11x longer for 4x the data, now at DRAM speed.
+  GFLOP/s of every version drops after N = 2048.
 - **softmax becomes the largest single cost.** At N = 4096, d = 64 it is
-  12% of the time in v0, 17% in v3 and 40% in v4b. It runs at about 90%
+  12% of the time in v0, 17% in v3 and 43% in v6. It runs at about 90%
   of DRAM bandwidth since v1, so only fusion can remove it.
-- **Decoding (Nq = 1) does not follow the prefill ranking.** pv takes
-  over 90% of the time. v1 is the fastest up to Nk = 16384 (0.35 ms vs
-  0.62 ms for v4a at d = 64): its threads outside the single query row
-  return at once, while the tiled versions compute a whole tile of 16T
-  or 32 rows of which one is real, on d / 64 or d / 32 blocks (1-4 SMs).
-  v4c, with 128-row tiles, is the slowest tiled version. At Nk = 65536
-  v1's pv gets 8.8x slower for 4x the keys; we have not explained this
-  yet (step 8).
+- **Decoding does not follow the prefill ranking** (see "Prefill vs
+  decoding" at the end).
 
 ### Reproducibility and the GPU clock
 
@@ -815,20 +841,103 @@ there is almost nothing to overlap, and two buffers of the 8 x 8 tiles
 Correctness: v6 passes at all sizes of the sweep and at N = 32, 36, 333,
 1000, 1001, d = 60, Nq = 1, 7; d = 62 and Nk % 4 != 0 fall back to v3.
 
+**Measured.** pv time in ms, v4m -> v6, from the same job; the second
+sweep of step 8 (138784, `results/sff_run4.txt`) ran on the SFF card and
+gives the same picture:
+
+| Shape | d | RTX 4000 Ada (138785) | RTX 4000 SFF Ada (138784) |
+|---|---|---|---|
+| prefill N = 1024 | 64 | 0.045 -> 0.034 (1.33x) | 0.047 -> 0.036 (1.32x) |
+| prefill N = 2048 | 64 | 0.122 -> 0.103 (1.18x) | 0.147 -> 0.128 (1.15x) |
+| prefill N = 4096 | 64 | 0.354 -> 0.333 (1.06x) | 0.482 -> 0.484 (1.00x) |
+| prefill N = 8192 | 64 | 1.459 -> 1.304 (1.12x) | 2.027 -> 1.921 (1.06x) |
+| prefill N = 4096 | 128 | 0.673 -> 0.643 (1.05x) | 0.930 -> 0.905 (1.03x) |
+| decoding Nk = 4096 | 64 | 0.156 -> 0.115 (1.36x) | 0.154 -> 0.113 (1.36x) |
+| decoding Nk = 16384 | 64 | 0.618 -> 0.454 (1.36x) | 0.606 -> 0.442 (1.37x) |
+| decoding Nk = 65536 | 64 | 2.457 -> 1.803 (1.36x) | 2.418 -> 1.760 (1.37x) |
+| decoding Nk = 65536 | 128 | 3.160 -> 2.140 (1.48x) | 3.241 -> 2.165 (1.50x) |
+
+Nsight Compute on pv in steady state (`sbatch ncu_pv.sh`, job 138786 on
+the SFF card, `results/ncu_pv.txt`; ncu fixes the clocks, so its times are
+longer than the event timings). "Long scoreboard" is the average number of
+warps waiting for a global load per issued instruction, "barrier" those
+waiting at `__syncthreads()`:
+
+| pv kernel | ncu time | Long scoreboard | Barrier | Achieved occupancy |
+|---|---|---|---|---|
+| prefill N = 4096, v4m | 951 us | 2.66 | 0.66 | 41.9% |
+| prefill N = 4096, v6 | 923 us | 1.48 | 0.85 | 37.5% |
+| decoding Nk = 16384, v4m | 1.93 ms | 1.60 | 0.39 | 16.7% |
+| decoding Nk = 16384, v6 | 1.43 ms | 1.03 | 0.30 | 16.7% |
+| decoding Nk = 65536, v4m | 8.59 ms | 2.30 | 0.47 | 16.7% |
+| decoding Nk = 65536, v6 | 6.11 ms | 1.43 | 0.30 | 16.7% |
+
+- Waiting for global loads drops by 36-44% in every case: the loads of
+  the next tile are now in flight during the compute.
+- **Decoding** has one block (one SM, 8 warps) that walks the whole KV
+  cache, so nothing else can hide the load latency; overlapping it is
+  worth 1.36x, on both cards and at every Nk.
+- **Large prefill** gains little. pv there reads S (64 MB at N = 4096)
+  from DRAM at a rate the other blocks already keep busy; double
+  buffering hides latency but does not reduce bytes. In addition the
+  larger buffers lower the achieved occupancy (41.9% -> 37.5%) and the
+  barrier stalls go up a little. At small N (S in L2, short kernel) the
+  gain is 1.15-1.33x.
+
 ### Prefill vs decoding (TA comment)
 
-The decoding shape (one query row against a long KV cache) reacts to the
-optimizations differently from prefill (sweep tables above):
+The decoding shape (one query row against a long KV cache) is the second
+workload of the project. Speedup over v0 in each shape, job 138785, d = 64:
 
-- pv takes over 90% of the time, and it runs on d / 64 or d / 32 blocks,
-  i.e. 1-4 of the 48 SMs. The tiled versions also compute a whole tile of
-  16 T or 32 rows of which only one is real.
-- v1, the simplest coalesced version, is the fastest up to Nk = 16384,
-  because its threads outside the query row return at once.
-- At Nk = 65536 v1's pv gets 8.8x slower for 4x the keys. Hypothesis: v1
-  transposes K into a second buffer, so K, its transpose and V (16 MB
-  each at d = 64) no longer fit in the 40 MB L2 together, and V is read
-  from DRAM by only two warps, which exposes the full DRAM latency. The
-  tiled versions do not transpose (K + V = 32 MB fit in L2) and grow
-  linearly. `ncu_pv.sh` checks this with the DRAM bytes and L2 hit rate
-  of pv in steady state (results below).
+| Version | prefill N = 4096 | decoding Nk = 16384 | decoding Nk = 65536 |
+|---|---|---|---|
+| v1 | 7.7x | **4.2x** | 2.5x |
+| v2b | 7.4x | 1.9x | 2.4x |
+| v3 | 9.7x | 2.0x | 2.5x |
+| v4a (2 x 2) | 20.9x | 2.3x | 3.0x |
+| v4b (4 x 4) | 23.0x | 1.8x | 2.3x |
+| v4c (8 x 8) | 22.0x | 1.2x | 1.6x |
+| v4m | 24.0x | 2.3x | 2.9x |
+| v6 | **24.4x** | 3.0x | **3.9x** |
+
+Why decoding behaves differently:
+
+- **Too few threads.** pv has Nq x d outputs; with Nq = 1 that is one row,
+  so v2/v3 launch d / 32 blocks and v4/v6 d / 64 blocks: 1-4 of the 48
+  SMs work, and pv is over 90% of the time. The register blocking that
+  helps prefill makes it worse: v4c computes a 128-row tile of which one
+  row is real, so it is the slowest tiled version (1.2x).
+- **v1 is the fastest up to Nk = 16384.** Its threads outside the query
+  row return at once, and its loop is a plain stream over V with no
+  barriers. The tiled versions load and synchronize a whole tile per 32
+  keys.
+- **At Nk = 65536 the KV cache leaves the L2.** Nsight on pv in steady
+  state (SFF card, `results/ncu_pv.txt`):
+
+  | pv kernel | DRAM read | L2 hit rate | Long scoreboard | ncu time |
+  |---|---|---|---|---|
+  | v1, Nk = 16384 | 6 KB | 98.2% | 6.18 | 0.97 ms |
+  | v1, Nk = 65536 | 16.7 MB | 5.6% | 10.83 | 5.70 ms |
+  | v4m, Nk = 16384 | 14 KB | 100% | 1.60 | 1.93 ms |
+  | v4m, Nk = 65536 | 16.5 MB | 4.6% | 2.30 | 8.59 ms |
+  | v6, Nk = 16384 | 10 KB | 100% | 1.03 | 1.43 ms |
+  | v6, Nk = 65536 | 16.5 MB | 4.6% | 1.43 | 6.11 ms |
+
+  At Nk = 16384 V (4 MB) is read from L2; at Nk = 65536 V (16 MB) comes
+  from DRAM in every version, the DRAM bytes equal the size of V. Our
+  first guess was that only v1 loses V from L2 (because it also keeps a
+  transposed copy of K); the counters show that all versions do. Why 32 MB
+  of K and V do not stay in the 40 MB L2 we have not checked (the L2 is
+  not a perfect LRU cache). What differs is how much each version keeps
+  in flight: v1 has two warps with one 128-byte load per step, so it
+  waits longest for DRAM (long scoreboard 6.2 -> 10.8) and its time grows
+  8.8x for 4x the keys; the tiled versions load 256 threads x 16 bytes per
+  tile, and v6 also overlaps the loads with the compute, so it becomes the
+  fastest version at this size.
+
+So the right kernel for decoding is different from the right kernel for
+prefill: decoding needs parallelism along the keys (split the KV cache
+over many blocks and combine the partial softmax sums, as in
+flash-decoding), not bigger tiles per thread. Following the team plan,
+no special decoding kernel was written here; the same kernels were
+measured on both shapes.
