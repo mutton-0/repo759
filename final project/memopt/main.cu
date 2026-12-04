@@ -1,16 +1,19 @@
 // Driver for the memopt versions.
 //   ./memopt list               print the names of all versions
 //   ./memopt info               print the GPU and its peak numbers
-//   ./memopt <version> N d [Nq] run one version, Nq query rows (default N)
+//   ./memopt <version> N d [Nq] [--dump DIR]
+//                               run one version, Nq query rows (default N)
 //                               against N key/value rows
 // Prints the time of each stage, GFLOP/s and the max error against a CPU
-// reference computed in double precision.
+// reference computed in double precision. --dump writes Q, K, V and O as
+// raw float32 files, the format of ../baseline/torch_ref.py.
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <random>
+#include <string>
 #include <vector>
 
 #include "common.cuh"
@@ -100,6 +103,18 @@ static void print_info() {
               peak_gflops, peak_gbs, l2_bytes / 1048576.0);
 }
 
+static void dump(const std::string& dir, const char* name,
+                 const std::vector<float>& v) {
+  const std::string path = dir + "/" + name;
+  FILE* f = std::fopen(path.c_str(), "wb");
+  if (f == nullptr) {
+    std::fprintf(stderr, "cannot write %s\n", path.c_str());
+    std::exit(1);
+  }
+  std::fwrite(v.data(), sizeof(float), v.size(), f);
+  std::fclose(f);
+}
+
 int main(int argc, char** argv) {
   if (argc == 2 && std::strcmp(argv[1], "list") == 0) {
     for (const Version& v : kVersions) std::printf("%s\n", v.name);
@@ -110,7 +125,8 @@ int main(int argc, char** argv) {
     return 0;
   }
   if (argc < 4) {
-    std::printf("usage: %s list | info | <version> N d [Nq]\n", argv[0]);
+    std::printf("usage: %s list | info | <version> N d [Nq] [--dump DIR]\n",
+                argv[0]);
     return 1;
   }
   const Version* ver = nullptr;
@@ -122,7 +138,14 @@ int main(int argc, char** argv) {
   }
   const int Nk = std::atoi(argv[2]);
   const int d = std::atoi(argv[3]);
-  const int Nq = argc > 4 ? std::atoi(argv[4]) : Nk;
+  int Nq = Nk;
+  std::string dump_dir;
+  for (int a = 4; a < argc; ++a) {
+    if (std::strcmp(argv[a], "--dump") == 0 && a + 1 < argc)
+      dump_dir = argv[++a];
+    else
+      Nq = std::atoi(argv[a]);
+  }
 
   // random inputs in [-1, 1], fixed seed so every version sees the same data
   std::vector<float> Q((size_t)Nq * d), K((size_t)Nk * d), V((size_t)Nk * d);
@@ -177,6 +200,12 @@ int main(int argc, char** argv) {
   std::vector<float> O(Q.size());
   CUDA_CHECK(cudaMemcpy(O.data(), dO, O.size() * sizeof(float),
                         cudaMemcpyDeviceToHost));
+  if (!dump_dir.empty()) {
+    dump(dump_dir, "Q.bin", Q);
+    dump(dump_dir, "K.bin", K);
+    dump(dump_dir, "V.bin", V);
+    dump(dump_dir, "O.bin", O);
+  }
 
   // check up to kMaxCheckRows rows spread evenly over [0, Nq), last row
   // included; a full CPU reference for N = 8192 would take too long

@@ -8,11 +8,23 @@ This folder starts from a naive three-kernel CUDA version (QK^T, softmax, PV)
 and adds one memory-access optimization per version, so every version can be
 compared with the one before it. Each version is its own `.cu` file.
 
-## Summary (updated with every version)
+Contents: [Summary](#summary) (results and main findings),
+[Versions](#versions),
+[Interface](#interface-for-the-benchmark-and-the-other-parts),
+[Relation to the other parts](#relation-to-the-other-parts),
+[Build and run](#build-and-run), [Method](#method),
+[Results](#results-euler-cc-89),
+[Limitations and open questions](#limitations-and-open-questions),
+[Notes per optimization](#notes-per-optimization) (problem, change, why it
+is faster, before/after, profiler evidence), [Files](#files).
 
-Euler, RTX 4000 Ada, N = 4096, d = 64, all versions in one job (138785),
-all pass (max error about 1e-7, limit 1e-4). Details and profiler evidence
-are in the notes per version below.
+## Summary
+
+Euler, RTX 4000 Ada, N = 4096, d = 64, all versions in one job (138785).
+Every run is checked against a CPU reference in double precision, and
+every version was also checked against PyTorch with part A's
+`torch_ref.py` (`results/torch_check.txt`): max error about 1e-7, limit
+1e-4. Details and profiler evidence are in the notes per version below.
 
 | Version | Optimization | Total (ms) | vs previous | vs v0 |
 |---|---|---|---|---|
@@ -89,17 +101,21 @@ says which). Since step 7 the driver warms the GPU up for 300 ms before
 timing, which makes repeated jobs agree within 4% (see
 "Reproducibility").
 
-## Plan
+## Versions
 
-| Version | File | Change (on top of the previous version) | Status |
-|---|---|---|---|
-| v0 | `v0_naive.cu` | naive: one thread per output, thread index walks the row dimension | done |
-| v1 | `v1_coalesced.cu` | coalescing: thread index walks the contiguous dimension | done |
-| v2a / v2b | `v2_smem_pad.cu` | shared-memory tiles without / with padding (bank conflicts) | done |
-| v3 | `v3_float4.cu` | `float4` vectorized loads | done |
-| v4a / v4b / v4c | `v4_regblock.cu` | register blocking: each thread computes 2 x 2 / 4 x 4 / 8 x 8 outputs | done |
-| v4m | `v4_regblock.cu` | qk of v4c + pv of v4a (best stage of each), base of v6 | done |
-| v6 | `v6_double_buffer.cu` | v4m + double buffering of the shared tiles in pv | done |
+| Version | File | Change (on top of the previous version) |
+|---|---|---|
+| v0 | `v0_naive.cu` | naive: one thread per output, thread index walks the row dimension |
+| v1 | `v1_coalesced.cu` | coalescing: thread index walks the contiguous dimension |
+| v2a / v2b | `v2_smem_pad.cu` | shared-memory tiles without / with padding (bank conflicts) |
+| v3 | `v3_float4.cu` | `float4` vectorized loads |
+| v4a / v4b / v4c | `v4_regblock.cu` | register blocking: each thread computes 2 x 2 / 4 x 4 / 8 x 8 outputs |
+| v4m | `v4_regblock.cu` | qk of v4c + pv of v4a (best stage of each), base of v6 |
+| v6 | `v6_double_buffer.cu` | v4m + double buffering of the shared tiles in pv |
+
+The three required items of part C are v1 (coalescing), v2b (padding) and
+v3 (float4); v4 (register blocking) and v6 (double buffering) are the
+optional ones.
 
 Loop unrolling (planned as v5) is not a separate version: the inner loops
 of v2-v3 have compile-time trip counts and are already unrolled by the
@@ -133,6 +149,33 @@ void attention_memopt_vX_decode(const float* Q, const float* K,
   `qk` (S = Q K^T / sqrt(d)), `softmax` (row-wise, in place) and `pv`
   (O = S V). The driver times each stage separately.
 
+## Relation to the other parts
+
+- **Part A / E (`../baseline`).** `run_compare.sh` runs the CPU versions,
+  PyTorch, part B and memopt v0-v6 in one job with the same inputs (seed
+  759), the same timing rule (300 ms warm-up, min of 10) and this csv
+  format; its README has the combined table. Those numbers are from the
+  RTX 4000 SFF Ada, most numbers here from the RTX 4000 Ada: compare
+  ratios, not milliseconds, across the two READMEs. `torch_check.sh` here
+  uses part A's `torch_ref.py` for the PyTorch check.
+- **Part B (`../PartB`).** v2b corresponds to part B's tiled kernel
+  (32 x 32 shared tiles); part C's contribution starts at the padding
+  (v2a -> v2b). Our softmax is a block-wide tree reduction in shared
+  memory; part B's warp-shuffle softmax is the alternative. On the SFF
+  card (`../baseline/README.md`) the best memopt version is 3.3x faster
+  than part B's best (`b_tiled_warp`, 4.32 vs 1.29 ms at N = 4096) and 8x
+  faster than part B's naive kernel. Note that v0 is deliberately
+  uncoalesced: on that card the gain against v0 is 19x (24x on the RTX
+  4000 Ada), against part B's naive kernel 8x.
+- **Part D (fused kernel).** The roofline in the results section shows
+  why fusion is the next step: with three kernels S has to go through
+  DRAM four times (intensity about d / 4 FLOP/byte), v6 already reaches
+  78% of that bound, and softmax is 43% of the time. A kernel that keeps
+  S on chip has an intensity of about N / 4. The tiling, padding, float4
+  and register-blocking patterns of v3-v6 apply directly to its two
+  inner products.
+
+## Build and run
 ## Build and run
 
 ```bash
@@ -141,6 +184,8 @@ make ARCH=sm_120     # another GPU: set its compute capability
 ./memopt list                 # names of all versions
 ./memopt info                 # GPU, peak FP32 GFLOP/s, DRAM GB/s, L2 size
 ./memopt <version> N d [Nq]   # Nq query rows (default N), N key/value rows
+./memopt <version> N d [Nq] --dump DIR   # also write Q, K, V, O (float32)
+bash torch_check.sh [python]  # all versions vs PyTorch (needs ../baseline)
 ```
 
 On Euler (compute nodes only), from this folder:
@@ -166,10 +211,9 @@ python plot.py results/<file>.txt --out figures
 writes `figures/ladder.png` (time per stage per version at N = 4096,
 d = 64), `figures/prefill.png` (GFLOP/s vs N), `figures/decode.png` (time
 vs Nk), `figures/roofline.png` and `figures/regblock.png` (the register
-tiles of v4), and prints the markdown tables of the
-results section. Several outputs of the same GPU model can be given; the
-best time per point is used. The raw
-Euler outputs are kept in `results/`.
+tiles of v4), and prints the markdown tables of the results section.
+Several outputs of the same GPU model can be given; the best time per
+point is used. The raw Euler outputs are kept in `results/`.
 
 Output of one run:
 
@@ -188,7 +232,11 @@ csv,v1,4096,4096,64,...
 - **Correctness:** each output row is compared with a CPU reference in double
   precision. Up to 256 rows spread evenly over the output are checked (all
   rows if Nq <= 256, the first and last row always). Pass if the max absolute
-  error is below 1e-4, the team's criterion against PyTorch fp32.
+  error is below 1e-4, the team's criterion against PyTorch fp32. In
+  addition `torch_check.sh` compares the full output of every version with
+  PyTorch (matmul + softmax and `scaled_dot_product_attention`) for
+  N = 1024 / d = 64, N = 1000 / d = 128, Nq = 1 / Nk = 16384 and
+  Nq = 7 / Nk = 1001: all 80 comparisons pass, max difference 1.4e-7.
 - **Timing:** CUDA events around each stage; untimed warm-up runs until
   300 ms of GPU time have passed (so the GPU clock has boosted, see
   "Reproducibility"), then the minimum over 10 runs, for each stage and for
@@ -394,6 +442,24 @@ on the same card, but the clock is now steady during timing and the jobs
 agree. Comparisons are still made within one GPU model, and `plot.py`
 combines repeated jobs of the same model by taking the best time per
 point.
+
+## Limitations and open questions
+
+- One head, float32, row-major, three kernels with the full N x N score
+  matrix in DRAM (by design: the fused kernel is part D).
+- The float4 paths need `d % 4 == 0` and `Nk % 4 == 0` (16-byte aligned
+  rows); other sizes fall back to the v2b / v1 stages and still pass.
+- The register tile of v4m / v6 was chosen from the d = 64 results; at
+  d = 128 v4c is faster. Choosing the tile per d and per size (or per
+  kernel at run time) would take the best of both.
+- No kernel specific to decoding was written (team plan: same kernels on
+  both shapes). Decoding needs parallelism along the KV cache
+  (split-K / flash-decoding), not larger tiles.
+- Not explained: why K and V (32 MB at Nk = 65536) do not stay in the
+  40 MB L2 in decoding.
+- Euler's `instruction` partition mixes two GPU models and the clocks
+  cannot be locked by users; we compare within one job or one GPU model
+  and warm up for 300 ms (see "Reproducibility").
 
 ## Notes per optimization
 
@@ -941,3 +1007,19 @@ over many blocks and combine the partial softmax sums, as in
 flash-decoding), not bigger tiles per thread. Following the team plan,
 no special decoding kernel was written here; the same kernels were
 measured on both shapes.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `memopt.cuh` | Public interface: `attention_memopt_vX` and `_decode` for every version |
+| `common.cuh` | `CUDA_CHECK`, the three-stage `AttentionStages`, workspace for S, block reduction |
+| `v0_naive.cu` ... `v6_double_buffer.cu` | One file per optimization (v4a/b/c/m share `v4_regblock.cu`) |
+| `main.cu` | Driver: inputs, timing per stage, CPU reference check, csv line, `info`, `--dump` |
+| `Makefile` | `make` (sm_89, Euler) or `make ARCH=sm_XX` |
+| `run_euler.sh` | Slurm job: all versions on all sizes, plus the clock log |
+| `ncu_euler.sh`, `ncu_pv.sh` | Slurm jobs: Nsight Compute counters (all kernels / pv in steady state) |
+| `torch_check.sh` | All versions against PyTorch with `../baseline/torch_ref.py` |
+| `plot.py` | Figures and tables from the run outputs |
+| `results/` | Raw outputs of every Euler job used in this README, the Nsight outputs and the PyTorch check |
+| `figures/` | Figures of the results section (from `results/ada_run3.txt`) |

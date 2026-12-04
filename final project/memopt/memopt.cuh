@@ -4,7 +4,8 @@
 // Attention O = softmax(Q K^T / sqrt(d)) V, one head, float32, row-major.
 // All pointers are DEVICE pointers. The functions only launch kernels
 // (no host<->device copies); the N x N score matrix lives in a scratch
-// buffer that is allocated once and reused.
+// buffer that is allocated once and reused. Not thread-safe: calls must
+// not run concurrently on different streams (they share that buffer).
 //
 //   attention_memopt_vX(Q, K, V, O, N, d)              Q, K, V, O: N x d
 //   attention_memopt_vX_decode(Q, K, V, O, Nq, Nk, d)
@@ -13,8 +14,9 @@
 // The _decode entry is the same kernels with a different number of query
 // rows, e.g. Nq = 1 for one new token against a KV cache of Nk tokens.
 //
-// Versions (each one adds one memory optimization on top of the previous);
-// a line is added here together with each new version:
+// Versions (each one adds one memory optimization on top of the previous).
+// Fastest on Euler: v6 for d = 64, v4c for d = 128 and the largest N; v1
+// for decoding with Nk <= 16384 (see README.md).
 //   v0  naive, three kernels, threadIdx.x walks the row dimension
 //   v1  coalesced: threadIdx.x walks the contiguous dimension
 //   v2a 32 x 32 shared-memory tiles in qk and pv, no padding

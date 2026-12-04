@@ -1,0 +1,82 @@
+# bash torch_check.sh (local workstation: RTX PRO 6000 Blackwell, make ARCH=sm_120; PyTorch 2.11, CPU, fp32)
+# version (N d [Nq]): PyTorch version, max abs difference to memopt's O, status (limit 1e-4)
+v0 (1024 64): torch_naive 1.341e-07 PASS
+v0 (1024 64): torch_sdpa 1.229e-07 PASS
+v1 (1024 64): torch_naive 9.313e-08 PASS
+v1 (1024 64): torch_sdpa 9.686e-08 PASS
+v2a (1024 64): torch_naive 9.313e-08 PASS
+v2a (1024 64): torch_sdpa 9.686e-08 PASS
+v2b (1024 64): torch_naive 9.313e-08 PASS
+v2b (1024 64): torch_sdpa 9.686e-08 PASS
+v3 (1024 64): torch_naive 9.313e-08 PASS
+v3 (1024 64): torch_sdpa 9.686e-08 PASS
+v4a (1024 64): torch_naive 9.313e-08 PASS
+v4a (1024 64): torch_sdpa 9.686e-08 PASS
+v4b (1024 64): torch_naive 9.313e-08 PASS
+v4b (1024 64): torch_sdpa 9.686e-08 PASS
+v4c (1024 64): torch_naive 9.313e-08 PASS
+v4c (1024 64): torch_sdpa 9.686e-08 PASS
+v4m (1024 64): torch_naive 9.313e-08 PASS
+v4m (1024 64): torch_sdpa 9.686e-08 PASS
+v6 (1024 64): torch_naive 9.313e-08 PASS
+v6 (1024 64): torch_sdpa 9.686e-08 PASS
+v0 (1000 128): torch_naive 1.304e-07 PASS
+v0 (1000 128): torch_sdpa 1.416e-07 PASS
+v1 (1000 128): torch_naive 1.080e-07 PASS
+v1 (1000 128): torch_sdpa 1.006e-07 PASS
+v2a (1000 128): torch_naive 1.080e-07 PASS
+v2a (1000 128): torch_sdpa 1.006e-07 PASS
+v2b (1000 128): torch_naive 1.080e-07 PASS
+v2b (1000 128): torch_sdpa 1.006e-07 PASS
+v3 (1000 128): torch_naive 9.686e-08 PASS
+v3 (1000 128): torch_sdpa 1.043e-07 PASS
+v4a (1000 128): torch_naive 9.686e-08 PASS
+v4a (1000 128): torch_sdpa 1.043e-07 PASS
+v4b (1000 128): torch_naive 9.686e-08 PASS
+v4b (1000 128): torch_sdpa 1.043e-07 PASS
+v4c (1000 128): torch_naive 9.686e-08 PASS
+v4c (1000 128): torch_sdpa 1.043e-07 PASS
+v4m (1000 128): torch_naive 9.686e-08 PASS
+v4m (1000 128): torch_sdpa 1.043e-07 PASS
+v6 (1000 128): torch_naive 9.686e-08 PASS
+v6 (1000 128): torch_sdpa 1.043e-07 PASS
+v0 (16384 64 1): torch_naive 5.262e-08 PASS
+v0 (16384 64 1): torch_sdpa 5.728e-08 PASS
+v1 (16384 64 1): torch_naive 7.451e-09 PASS
+v1 (16384 64 1): torch_sdpa 5.122e-08 PASS
+v2a (16384 64 1): torch_naive 7.451e-09 PASS
+v2a (16384 64 1): torch_sdpa 5.122e-08 PASS
+v2b (16384 64 1): torch_naive 7.451e-09 PASS
+v2b (16384 64 1): torch_sdpa 5.122e-08 PASS
+v3 (16384 64 1): torch_naive 1.071e-08 PASS
+v3 (16384 64 1): torch_sdpa 5.681e-08 PASS
+v4a (16384 64 1): torch_naive 1.071e-08 PASS
+v4a (16384 64 1): torch_sdpa 5.681e-08 PASS
+v4b (16384 64 1): torch_naive 1.071e-08 PASS
+v4b (16384 64 1): torch_sdpa 5.681e-08 PASS
+v4c (16384 64 1): torch_naive 1.071e-08 PASS
+v4c (16384 64 1): torch_sdpa 5.681e-08 PASS
+v4m (16384 64 1): torch_naive 1.071e-08 PASS
+v4m (16384 64 1): torch_sdpa 5.681e-08 PASS
+v6 (16384 64 1): torch_naive 1.071e-08 PASS
+v6 (16384 64 1): torch_sdpa 5.681e-08 PASS
+v0 (1001 64 7): torch_naive 5.215e-08 PASS
+v0 (1001 64 7): torch_sdpa 7.823e-08 PASS
+v1 (1001 64 7): torch_naive 5.681e-08 PASS
+v1 (1001 64 7): torch_sdpa 6.706e-08 PASS
+v2a (1001 64 7): torch_naive 5.681e-08 PASS
+v2a (1001 64 7): torch_sdpa 6.706e-08 PASS
+v2b (1001 64 7): torch_naive 5.681e-08 PASS
+v2b (1001 64 7): torch_sdpa 6.706e-08 PASS
+v3 (1001 64 7): torch_naive 5.681e-08 PASS
+v3 (1001 64 7): torch_sdpa 6.706e-08 PASS
+v4a (1001 64 7): torch_naive 5.681e-08 PASS
+v4a (1001 64 7): torch_sdpa 6.706e-08 PASS
+v4b (1001 64 7): torch_naive 5.681e-08 PASS
+v4b (1001 64 7): torch_sdpa 6.706e-08 PASS
+v4c (1001 64 7): torch_naive 5.681e-08 PASS
+v4c (1001 64 7): torch_sdpa 6.706e-08 PASS
+v4m (1001 64 7): torch_naive 5.681e-08 PASS
+v4m (1001 64 7): torch_sdpa 6.706e-08 PASS
+v6 (1001 64 7): torch_naive 5.681e-08 PASS
+v6 (1001 64 7): torch_sdpa 6.706e-08 PASS
