@@ -29,6 +29,16 @@ The csv line has the columns of `../memopt/main.cu`:
 
 Two jobs, both on the same node (euler04, **RTX 4000 SFF Ada**, 8 CPU threads); best of the two. All 174 result lines of each job pass (limit 1e-4). The numbers in `../memopt/README.md` are mostly from the faster RTX 4000 Ada, so do not mix the two. PyTorch here is the CPU build. CUDA times are kernel time only, without copies.
 
+### How times are compared
+
+| item | rule |
+|---|---|
+| what is timed | the computation only (QK^T, softmax, PV); input generation and the error check are outside |
+| CPU and PyTorch (CPU) | one warm-up run, then the minimum of 5 runs |
+| CUDA | 300 ms of warm-up, then the minimum of 10 runs, CUDA events; data already on the GPU, copies not timed |
+| across jobs | the best of the two jobs |
+| speedup | over `cpu_serial` at the same size, unless another reference is named |
+
 Prefill, total time in ms:
 
 | version | N = 1024 | 2048 | 4096 | 8192 |
