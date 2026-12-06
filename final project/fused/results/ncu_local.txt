@@ -1,0 +1,621 @@
+NVIDIA GeForce RTX 4060 Laptop GPU, 8.9
+Version 2026.4.0.0 (build 39012641) (public-release)
+===== f1
+==PROF== Connected to process 44232 (<repo>\final project\fused\fused.exe)
+==PROF== Profiling "fused_row_kernel" - 0 (1/1): 0%....50%....100% - 6 passes
+version f1  Nq 2048  Nk 2048  d 64
+time_ms  total 2.4100
+gflops 445.5
+mem_mb  qkvo 2.00  workspace 0.00  device_used 12.00  score_matrix 16.00
+max_err 2.963e-08 (256 rows checked)  PASS
+mem,f1,2048,2048,64,2.00,0.00,12.00,16.00
+csv,f1,2048,2048,64,-,-,-,2.4100,445.5,2.963e-08,PASS
+==PROF== Disconnected from process 44232
+[44232] fused.exe@127.0.0.1
+  fused_row_kernel(const float *, const float *, const float *, float *, int, int, float) (2048, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.9
+    Section: Command line profiler metrics
+    ------------------------------------------------------------------------- ----------- ------------
+    Metric Name                                                               Metric Unit Metric Value
+    ------------------------------------------------------------------------- ----------- ------------
+    dram__bytes_read.sum                                                            Mbyte        16.92
+    dram__bytes_write.sum                                                            byte            0
+    gpu__time_duration.sum                                                             ms         2.46
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_ld.sum                                         0
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_st.sum                                         0
+    l1tex__data_pipe_lsu_wavefronts_mem_shared_op_ld.sum                                    12,763,238
+    l1tex__t_requests_pipe_lsu_mem_global_op_ld.sum                                         10,489,856
+    l1tex__t_requests_pipe_lsu_mem_global_op_st.sum                                              4,096
+    l1tex__t_sectors_pipe_lsu_mem_global_op_ld.sum                                 sector  100,679,680
+    l1tex__t_sectors_pipe_lsu_mem_global_op_st.sum                                 sector       16,384
+    lts__t_sector_hit_rate.pct                                                          %       100.05
+    sm__warps_active.avg.pct_of_peak_sustained_active                                   %        82.19
+    smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio                 inst         0.98
+    smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio         inst        27.88
+    smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio        inst         0.81
+    smsp__inst_executed.sum                                                          inst  143,196,160
+    smsp__inst_executed_op_shared_ld.sum                                             inst   10,665,984
+    smsp__sass_average_data_bytes_per_sector_mem_global_op_ld.pct                       %        66.67
+    smsp__sass_thread_inst_executed_op_ffma_pred_on.sum                              inst  554,303,488
+    ------------------------------------------------------------------------- ----------- ------------
+
+    Section: Launch Statistics
+    -------------------------------- --------------- ---------------
+    Metric Name                          Metric Unit    Metric Value
+    -------------------------------- --------------- ---------------
+    Block Size                                                   256
+    # Launches                                                     1
+    Function Cache Configuration                     CachePreferNone
+    Grid Size                                                  2,048
+    Registers Per Thread             register/thread              48
+    Shared Memory Configuration Size           Kbyte           65.54
+    Driver Shared Memory Per Block       Kbyte/block            1.02
+    Dynamic Shared Memory Per Block      Kbyte/block            9.60
+    Static Shared Memory Per Block        byte/block               0
+    # SMs                                         SM              24
+    Stack Size                                                 1,024
+    Threads                                   thread         524,288
+    # TPCs                                                        12
+    Enabled TPC IDs                                              all
+    Uses Green Context                                             0
+    Waves Per SM                                               17.07
+    -------------------------------- --------------- ---------------
+
+    Section: Occupancy
+    ------------------------------- ----------- ------------
+    Metric Name                     Metric Unit Metric Value
+    ------------------------------- ----------- ------------
+    Block Limit SM                        block           24
+    Block Limit Registers                 block            5
+    Block Limit Shared Mem                block            6
+    Block Limit Warps                     block            6
+    Theoretical Active Warps per SM        warp           40
+    Theoretical Occupancy                     %        83.33
+    Achieved Occupancy                        %        82.19
+    Achieved Active Warps Per SM           warp        39.45
+    ------------------------------- ----------- ------------
+
+===== f2
+==PROF== Connected to process 22140 (<repo>\final project\fused\fused.exe)
+==PROF== Profiling "fused_online_kernel" - 0 (1/1): 0%....50%....100% - 6 passes
+version f2  Nq 2048  Nk 2048  d 64
+time_ms  total 2.6844
+gflops 400.0
+mem_mb  qkvo 2.00  workspace 0.00  device_used 12.00  score_matrix 16.00
+max_err 1.066e-08 (256 rows checked)  PASS
+mem,f2,2048,2048,64,2.00,0.00,12.00,16.00
+csv,f2,2048,2048,64,-,-,-,2.6844,400.0,1.066e-08,PASS
+==PROF== Disconnected from process 22140
+[22140] fused.exe@127.0.0.1
+  fused_online_kernel(const float *, const float *, const float *, float *, float *, int, int, float, int, int) (2048, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.9
+    Section: Command line profiler metrics
+    ------------------------------------------------------------------------- ----------- ------------
+    Metric Name                                                               Metric Unit Metric Value
+    ------------------------------------------------------------------------- ----------- ------------
+    dram__bytes_read.sum                                                            Mbyte         7.99
+    dram__bytes_write.sum                                                            byte            0
+    gpu__time_duration.sum                                                             ms         2.72
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_ld.sum                                         0
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_st.sum                                         0
+    l1tex__data_pipe_lsu_wavefronts_mem_shared_op_ld.sum                                    12,861,440
+    l1tex__t_requests_pipe_lsu_mem_global_op_ld.sum                                         10,489,856
+    l1tex__t_requests_pipe_lsu_mem_global_op_st.sum                                              4,096
+    l1tex__t_sectors_pipe_lsu_mem_global_op_ld.sum                                 sector  100,679,680
+    l1tex__t_sectors_pipe_lsu_mem_global_op_st.sum                                 sector       16,384
+    lts__t_sector_hit_rate.pct                                                          %        97.51
+    sm__warps_active.avg.pct_of_peak_sustained_active                                   %        83.17
+    smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio                 inst         1.55
+    smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio         inst        18.97
+    smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio        inst         3.92
+    smsp__inst_executed.sum                                                          inst  163,102,720
+    smsp__inst_executed_op_shared_ld.sum                                             inst   10,764,288
+    smsp__sass_average_data_bytes_per_sector_mem_global_op_ld.pct                       %        66.67
+    smsp__sass_thread_inst_executed_op_ffma_pred_on.sum                              inst  579,469,312
+    ------------------------------------------------------------------------- ----------- ------------
+
+    Section: Launch Statistics
+    -------------------------------- --------------- ---------------
+    Metric Name                          Metric Unit    Metric Value
+    -------------------------------- --------------- ---------------
+    Block Size                                                   256
+    # Launches                                                     1
+    Function Cache Configuration                     CachePreferNone
+    Grid Size                                                  2,048
+    Registers Per Thread             register/thread              44
+    Shared Memory Configuration Size           Kbyte           65.54
+    Driver Shared Memory Per Block       Kbyte/block            1.02
+    Dynamic Shared Memory Per Block      Kbyte/block            2.43
+    Static Shared Memory Per Block        byte/block               0
+    # SMs                                         SM              24
+    Stack Size                                                 1,024
+    Threads                                   thread         524,288
+    # TPCs                                                        12
+    Enabled TPC IDs                                              all
+    Uses Green Context                                             0
+    Waves Per SM                                               17.07
+    -------------------------------- --------------- ---------------
+
+    Section: Occupancy
+    ------------------------------- ----------- ------------
+    Metric Name                     Metric Unit Metric Value
+    ------------------------------- ----------- ------------
+    Block Limit SM                        block           24
+    Block Limit Registers                 block            5
+    Block Limit Shared Mem                block           18
+    Block Limit Warps                     block            6
+    Theoretical Active Warps per SM        warp           40
+    Theoretical Occupancy                     %        83.33
+    Achieved Occupancy                        %        83.17
+    Achieved Active Warps Per SM           warp        39.92
+    ------------------------------- ----------- ------------
+
+===== f3a
+==PROF== Connected to process 22504 (<repo>\final project\fused\fused.exe)
+==PROF== Profiling "fused_tiled_kernel" - 0 (1/1): 0%....50%....100% - 6 passes
+version f3a  Nq 2048  Nk 2048  d 64
+time_ms  total 0.4599
+gflops 2334.9
+mem_mb  qkvo 2.00  workspace 0.00  device_used 12.00  score_matrix 16.00
+max_err 8.721e-08 (256 rows checked)  PASS
+mem,f3a,2048,2048,64,2.00,0.00,12.00,16.00
+csv,f3a,2048,2048,64,-,-,-,0.4599,2334.9,8.721e-08,PASS
+==PROF== Disconnected from process 22504
+[22504] fused.exe@127.0.0.1
+  void fused_tiled_kernel<64, 1>(const float *, const float *, const float *, float *, int, int, float) (64, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.9
+    Section: Command line profiler metrics
+    ------------------------------------------------------------------------- ----------- ------------
+    Metric Name                                                               Metric Unit Metric Value
+    ------------------------------------------------------------------------- ----------- ------------
+    dram__bytes_read.sum                                                            Mbyte         9.24
+    dram__bytes_write.sum                                                            byte            0
+    gpu__time_duration.sum                                                             us       458.24
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_ld.sum                                     1,769
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_st.sum                                    66,007
+    l1tex__data_pipe_lsu_wavefronts_mem_shared_op_ld.sum                                    18,414,034
+    l1tex__t_requests_pipe_lsu_mem_global_op_ld.sum                                            132,096
+    l1tex__t_requests_pipe_lsu_mem_global_op_st.sum                                              1,024
+    l1tex__t_sectors_pipe_lsu_mem_global_op_ld.sum                                 sector    2,113,536
+    l1tex__t_sectors_pipe_lsu_mem_global_op_st.sum                                 sector       16,384
+    lts__t_sector_hit_rate.pct                                                          %        91.26
+    sm__warps_active.avg.pct_of_peak_sustained_active                                   %        41.73
+    smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio                 inst         0.89
+    smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio         inst         0.93
+    smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio        inst         7.81
+    smsp__inst_executed.sum                                                          inst   28,960,768
+    smsp__inst_executed_op_shared_ld.sum                                             inst    4,980,736
+    smsp__sass_average_data_bytes_per_sector_mem_global_op_ld.pct                       %          100
+    smsp__sass_thread_inst_executed_op_ffma_pred_on.sum                              inst  558,923,776
+    ------------------------------------------------------------------------- ----------- ------------
+
+    Section: Launch Statistics
+    -------------------------------- --------------- ---------------
+    Metric Name                          Metric Unit    Metric Value
+    -------------------------------- --------------- ---------------
+    Block Size                                                   256
+    # Launches                                                     1
+    Function Cache Configuration                     CachePreferNone
+    Grid Size                                                     64
+    Registers Per Thread             register/thread              48
+    Shared Memory Configuration Size           Kbyte          102.40
+    Driver Shared Memory Per Block       Kbyte/block            1.02
+    Dynamic Shared Memory Per Block      Kbyte/block           30.72
+    Static Shared Memory Per Block        byte/block               0
+    # SMs                                         SM              24
+    Stack Size                                                 1,024
+    Threads                                   thread          16,384
+    # TPCs                                                        12
+    Enabled TPC IDs                                              all
+    Uses Green Context                                             0
+    Waves Per SM                                                0.89
+    -------------------------------- --------------- ---------------
+
+    Section: Occupancy
+    ------------------------------- ----------- ------------
+    Metric Name                     Metric Unit Metric Value
+    ------------------------------- ----------- ------------
+    Block Limit SM                        block           24
+    Block Limit Registers                 block            5
+    Block Limit Shared Mem                block            3
+    Block Limit Warps                     block            6
+    Theoretical Active Warps per SM        warp           24
+    Theoretical Occupancy                     %           50
+    Achieved Occupancy                        %        41.73
+    Achieved Active Warps Per SM           warp        20.03
+    ------------------------------- ----------- ------------
+
+    OPT   Est. Local Speedup: 50%                                                                                       
+          The 6.00 theoretical warps per scheduler this kernel can issue according to its occupancy are below the       
+          hardware maximum of 12. This kernel's theoretical occupancy (50.0%) is limited by the required amount of      
+          shared memory.                                                                                                
+
+===== f3b
+==PROF== Connected to process 41328 (<repo>\final project\fused\fused.exe)
+==PROF== Profiling "fused_tiled_kernel" - 0 (1/1): 0%....50%....100% - 6 passes
+version f3b  Nq 2048  Nk 2048  d 64
+time_ms  total 0.3542
+gflops 3031.7
+mem_mb  qkvo 2.00  workspace 0.00  device_used 12.00  score_matrix 16.00
+max_err 8.721e-08 (256 rows checked)  PASS
+mem,f3b,2048,2048,64,2.00,0.00,12.00,16.00
+csv,f3b,2048,2048,64,-,-,-,0.3542,3031.7,8.721e-08,PASS
+==PROF== Disconnected from process 41328
+[41328] fused.exe@127.0.0.1
+  void fused_tiled_kernel<64, 2>(const float *, const float *, const float *, float *, int, int, float) (32, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.9
+    Section: Command line profiler metrics
+    ------------------------------------------------------------------------- ----------- ------------
+    Metric Name                                                               Metric Unit Metric Value
+    ------------------------------------------------------------------------- ----------- ------------
+    dram__bytes_read.sum                                                            Mbyte         2.18
+    dram__bytes_write.sum                                                            byte            0
+    gpu__time_duration.sum                                                             us       354.34
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_ld.sum                                     1,180
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_st.sum                                    25,758
+    l1tex__data_pipe_lsu_wavefronts_mem_shared_op_ld.sum                                     9,962,652
+    l1tex__t_requests_pipe_lsu_mem_global_op_ld.sum                                             66,560
+    l1tex__t_requests_pipe_lsu_mem_global_op_st.sum                                              1,024
+    l1tex__t_sectors_pipe_lsu_mem_global_op_ld.sum                                 sector    1,064,960
+    l1tex__t_sectors_pipe_lsu_mem_global_op_st.sum                                 sector       16,384
+    lts__t_sector_hit_rate.pct                                                          %        86.66
+    sm__warps_active.avg.pct_of_peak_sustained_active                                   %        23.17
+    smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio                 inst         0.27
+    smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio         inst         0.71
+    smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio        inst         2.61
+    smsp__inst_executed.sum                                                          inst   25,667,840
+    smsp__inst_executed_op_shared_ld.sum                                             inst    2,883,584
+    smsp__sass_average_data_bytes_per_sector_mem_global_op_ld.pct                       %          100
+    smsp__sass_thread_inst_executed_op_ffma_pred_on.sum                              inst  558,923,776
+    ------------------------------------------------------------------------- ----------- ------------
+
+    Section: Launch Statistics
+    -------------------------------- --------------- ---------------
+    Metric Name                          Metric Unit    Metric Value
+    -------------------------------- --------------- ---------------
+    Block Size                                                   256
+    # Launches                                                     1
+    Function Cache Configuration                     CachePreferNone
+    Grid Size                                                     32
+    Registers Per Thread             register/thread              64
+    Shared Memory Configuration Size           Kbyte          102.40
+    Driver Shared Memory Per Block       Kbyte/block            1.02
+    Dynamic Shared Memory Per Block      Kbyte/block           44.54
+    Static Shared Memory Per Block        byte/block               0
+    # SMs                                         SM              24
+    Stack Size                                                 1,024
+    Threads                                   thread           8,192
+    # TPCs                                                        12
+    Enabled TPC IDs                                              all
+    Uses Green Context                                             0
+    Waves Per SM                                                0.67
+    -------------------------------- --------------- ---------------
+
+    OPT   If you execute __syncthreads() to synchronize the threads of a block, it is recommended to have at least two  
+          blocks per multiprocessor (compared to the currently executed 1.3 blocks) This way, blocks that aren't        
+          waiting for __syncthreads() can keep the hardware busy.                                                       
+
+    Section: Occupancy
+    ------------------------------- ----------- ------------
+    Metric Name                     Metric Unit Metric Value
+    ------------------------------- ----------- ------------
+    Block Limit SM                        block           24
+    Block Limit Registers                 block            4
+    Block Limit Shared Mem                block            2
+    Block Limit Warps                     block            6
+    Theoretical Active Warps per SM        warp           16
+    Theoretical Occupancy                     %        33.33
+    Achieved Occupancy                        %        23.17
+    Achieved Active Warps Per SM           warp        11.12
+    ------------------------------- ----------- ------------
+
+    OPT   Est. Local Speedup: 30.5%                                                                                     
+          The difference between calculated theoretical (33.3%) and measured achieved occupancy (23.2%) can be the      
+          result of warp scheduling overheads or workload imbalances during the kernel execution. Load imbalances can   
+          occur between warps within a block as well as across blocks of the same kernel. See the CUDA Best Practices   
+          Guide (https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#occupancy) for more details on     
+          optimizing occupancy.                                                                                         
+    ----- --------------------------------------------------------------------------------------------------------------
+    OPT   Est. Local Speedup: 66.67%                                                                                    
+          The 4.00 theoretical warps per scheduler this kernel can issue according to its occupancy are below the       
+          hardware maximum of 12. This kernel's theoretical occupancy (33.3%) is limited by the required amount of      
+          shared memory.                                                                                                
+
+===== f3c
+==PROF== Connected to process 16704 (<repo>\final project\fused\fused.exe)
+==PROF== Profiling "fused_tiled_kernel" - 0 (1/1): 0%....50%....100% - 6 passes
+version f3c  Nq 2048  Nk 2048  d 64
+time_ms  total 0.3202
+gflops 3353.8
+mem_mb  qkvo 2.00  workspace 0.00  device_used 12.00  score_matrix 16.00
+max_err 8.721e-08 (256 rows checked)  PASS
+mem,f3c,2048,2048,64,2.00,0.00,12.00,16.00
+csv,f3c,2048,2048,64,-,-,-,0.3202,3353.8,8.721e-08,PASS
+==PROF== Disconnected from process 16704
+[16704] fused.exe@127.0.0.1
+  void fused_tiled_kernel<64, 4>(const float *, const float *, const float *, float *, int, int, float) (16, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.9
+    Section: Command line profiler metrics
+    ------------------------------------------------------------------------- ----------- ------------
+    Metric Name                                                               Metric Unit Metric Value
+    ------------------------------------------------------------------------- ----------- ------------
+    dram__bytes_read.sum                                                            Mbyte         5.18
+    dram__bytes_write.sum                                                            byte            0
+    gpu__time_duration.sum                                                             us       315.26
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_ld.sum                                         0
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_st.sum                                         0
+    l1tex__data_pipe_lsu_wavefronts_mem_shared_op_ld.sum                                     5,767,168
+    l1tex__t_requests_pipe_lsu_mem_global_op_ld.sum                                             33,792
+    l1tex__t_requests_pipe_lsu_mem_global_op_st.sum                                              1,024
+    l1tex__t_sectors_pipe_lsu_mem_global_op_ld.sum                                 sector      540,672
+    l1tex__t_sectors_pipe_lsu_mem_global_op_st.sum                                 sector       16,384
+    lts__t_sector_hit_rate.pct                                                          %        89.20
+    sm__warps_active.avg.pct_of_peak_sustained_active                                   %        16.71
+    smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio                 inst         0.14
+    smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio         inst         0.51
+    smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio        inst         0.82
+    smsp__inst_executed.sum                                                          inst   23,485,568
+    smsp__inst_executed_op_shared_ld.sum                                             inst    1,835,008
+    smsp__sass_average_data_bytes_per_sector_mem_global_op_ld.pct                       %          100
+    smsp__sass_thread_inst_executed_op_ffma_pred_on.sum                              inst  558,923,776
+    ------------------------------------------------------------------------- ----------- ------------
+
+    Section: Launch Statistics
+    -------------------------------- --------------- ---------------
+    Metric Name                          Metric Unit    Metric Value
+    -------------------------------- --------------- ---------------
+    Block Size                                                   256
+    # Launches                                                     1
+    Function Cache Configuration                     CachePreferNone
+    Grid Size                                                     16
+    Registers Per Thread             register/thread              96
+    Shared Memory Configuration Size           Kbyte          102.40
+    Driver Shared Memory Per Block       Kbyte/block            1.02
+    Dynamic Shared Memory Per Block      Kbyte/block           72.19
+    Static Shared Memory Per Block        byte/block               0
+    # SMs                                         SM              24
+    Stack Size                                                 1,024
+    Threads                                   thread           4,096
+    # TPCs                                                        12
+    Enabled TPC IDs                                              all
+    Uses Green Context                                             0
+    Waves Per SM                                                0.67
+    -------------------------------- --------------- ---------------
+
+    OPT   Est. Speedup: 33.33%                                                                                          
+          The grid for this launch is configured to execute only 16 blocks, which is less than the 24 multiprocessors   
+          used. This can underutilize some multiprocessors. If you do not intend to execute this kernel concurrently    
+          with other workloads, consider reducing the block size to have at least one block per multiprocessor or       
+          increase the size of the grid to fully utilize the available hardware resources. See the Hardware Model       
+          (https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html#metrics-hw-model) description for more      
+          details on launch configurations.                                                                             
+
+    Section: Occupancy
+    ------------------------------- ----------- ------------
+    Metric Name                     Metric Unit Metric Value
+    ------------------------------- ----------- ------------
+    Block Limit SM                        block           24
+    Block Limit Registers                 block            2
+    Block Limit Shared Mem                block            1
+    Block Limit Warps                     block            6
+    Theoretical Active Warps per SM        warp            8
+    Theoretical Occupancy                     %        16.67
+    Achieved Occupancy                        %        16.71
+    Achieved Active Warps Per SM           warp         8.02
+    ------------------------------- ----------- ------------
+
+    OPT   Est. Local Speedup: 83.33%                                                                                    
+          The 2.00 theoretical warps per scheduler this kernel can issue according to its occupancy are below the       
+          hardware maximum of 12. This kernel's theoretical occupancy (16.7%) is limited by the required amount of      
+          shared memory.                                                                                                
+
+===== v6 (../memopt, three kernels)
+==PROF== Connected to process 21680 (<repo>\final project\memopt\memopt.exe)
+==PROF== Profiling "qk_v4" - 0 (1/3): 0%....50%....100% - 6 passes
+==PROF== Profiling "softmax_v3(float *, int)" - 1 (2/3): 0%....50%....100% - 6 passes
+==PROF== Profiling "pv_v6" - 2 (3/3): 0%....50%....100% - 6 passes
+version v6  Nq 2048  Nk 2048  d 64
+time_ms  qk 0.1210  softmax 0.0552  pv 0.1490  total 0.3256
+gflops 3297.4  softmax_gbs 607.5
+max_err 9.153e-08 (256 rows checked)  PASS
+csv,v6,2048,2048,64,0.1210,0.0552,0.1490,0.3256,3297.4,9.153e-08,PASS
+==PROF== Disconnected from process 21680
+[21680] memopt.exe@127.0.0.1
+  void qk_v4<8>(const float *, const float *, float *, int, int, int, float) (16, 16, 1)x(16, 16, 1), Context 1, Stream 7, Device 0, CC 8.9
+    Section: Command line profiler metrics
+    ------------------------------------------------------------------------- ----------- ------------
+    Metric Name                                                               Metric Unit Metric Value
+    ------------------------------------------------------------------------- ----------- ------------
+    dram__bytes_read.sum                                                            Mbyte         1.93
+    dram__bytes_write.sum                                                           Mbyte         1.04
+    gpu__time_duration.sum                                                             us        99.01
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_ld.sum                                         0
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_st.sum                                         0
+    l1tex__data_pipe_lsu_wavefronts_mem_shared_op_ld.sum                                     1,572,864
+    l1tex__t_requests_pipe_lsu_mem_global_op_ld.sum                                             32,768
+    l1tex__t_requests_pipe_lsu_mem_global_op_st.sum                                            131,072
+    l1tex__t_sectors_pipe_lsu_mem_global_op_ld.sum                                 sector      524,288
+    l1tex__t_sectors_pipe_lsu_mem_global_op_st.sum                                 sector      524,288
+    lts__t_sector_hit_rate.pct                                                          %        96.66
+    sm__warps_active.avg.pct_of_peak_sustained_active                                   %        16.84
+    smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio                 inst         0.12
+    smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio         inst         0.42
+    smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio        inst         0.35
+    smsp__inst_executed.sum                                                          inst   10,526,720
+    smsp__inst_executed_op_shared_ld.sum                                             inst      524,288
+    smsp__sass_average_data_bytes_per_sector_mem_global_op_ld.pct                       %          100
+    smsp__sass_thread_inst_executed_op_ffma_pred_on.sum                              inst  268,435,456
+    ------------------------------------------------------------------------- ----------- ------------
+
+    Section: Launch Statistics
+    -------------------------------- --------------- ---------------
+    Metric Name                          Metric Unit    Metric Value
+    -------------------------------- --------------- ---------------
+    Block Size                                                   256
+    # Launches                                                     1
+    Function Cache Configuration                     CachePreferNone
+    Grid Size                                                    256
+    Registers Per Thread             register/thread             168
+    Shared Memory Configuration Size           Kbyte           65.54
+    Driver Shared Memory Per Block       Kbyte/block            1.02
+    Dynamic Shared Memory Per Block       byte/block               0
+    Static Shared Memory Per Block       Kbyte/block           36.86
+    # SMs                                         SM              24
+    Stack Size                                                 1,024
+    Threads                                   thread          65,536
+    # TPCs                                                        12
+    Enabled TPC IDs                                              all
+    Uses Green Context                                             0
+    Waves Per SM                                               10.67
+    -------------------------------- --------------- ---------------
+
+    Section: Occupancy
+    ------------------------------- ----------- ------------
+    Metric Name                     Metric Unit Metric Value
+    ------------------------------- ----------- ------------
+    Block Limit SM                        block           24
+    Block Limit Registers                 block            1
+    Block Limit Shared Mem                block            1
+    Block Limit Warps                     block            6
+    Theoretical Active Warps per SM        warp            8
+    Theoretical Occupancy                     %        16.67
+    Achieved Occupancy                        %        16.84
+    Achieved Active Warps Per SM           warp         8.08
+    ------------------------------- ----------- ------------
+
+    OPT   Est. Local Speedup: 83.33%                                                                                    
+          The 2.00 theoretical warps per scheduler this kernel can issue according to its occupancy are below the       
+          hardware maximum of 12. This kernel's theoretical occupancy (16.7%) is limited by the number of required      
+          registers, and the required amount of shared memory.                                                          
+
+  softmax_v3(float *, int) (2048, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.9
+    Section: Command line profiler metrics
+    ------------------------------------------------------------------------- ----------- ------------
+    Metric Name                                                               Metric Unit Metric Value
+    ------------------------------------------------------------------------- ----------- ------------
+    dram__bytes_read.sum                                                            Mbyte        16.86
+    dram__bytes_write.sum                                                           Mbyte         1.49
+    gpu__time_duration.sum                                                             us        74.66
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_ld.sum                                     5,098
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_st.sum                                     3,632
+    l1tex__data_pipe_lsu_wavefronts_mem_shared_op_ld.sum                                       136,210
+    l1tex__t_requests_pipe_lsu_mem_global_op_ld.sum                                             98,304
+    l1tex__t_requests_pipe_lsu_mem_global_op_st.sum                                             65,536
+    l1tex__t_sectors_pipe_lsu_mem_global_op_ld.sum                                 sector    1,572,864
+    l1tex__t_sectors_pipe_lsu_mem_global_op_st.sum                                 sector    1,048,576
+    lts__t_sector_hit_rate.pct                                                          %        69.99
+    sm__warps_active.avg.pct_of_peak_sustained_active                                   %        96.73
+    smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio                 inst         4.08
+    smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio         inst        19.53
+    smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio        inst         2.15
+    smsp__inst_executed.sum                                                          inst    5,734,400
+    smsp__inst_executed_op_shared_ld.sum                                             inst      557,056
+    smsp__sass_average_data_bytes_per_sector_mem_global_op_ld.pct                       %          100
+    smsp__sass_thread_inst_executed_op_ffma_pred_on.sum                              inst   17,825,792
+    ------------------------------------------------------------------------- ----------- ------------
+
+    Section: Launch Statistics
+    -------------------------------- --------------- ---------------
+    Metric Name                          Metric Unit    Metric Value
+    -------------------------------- --------------- ---------------
+    Block Size                                                   256
+    # Launches                                                     1
+    Function Cache Configuration                     CachePreferNone
+    Grid Size                                                  2,048
+    Registers Per Thread             register/thread              26
+    Shared Memory Configuration Size           Kbyte           32.77
+    Driver Shared Memory Per Block       Kbyte/block            1.02
+    Dynamic Shared Memory Per Block       byte/block               0
+    Static Shared Memory Per Block       Kbyte/block            1.02
+    # SMs                                         SM              24
+    Stack Size                                                 1,024
+    Threads                                   thread         524,288
+    # TPCs                                                        12
+    Enabled TPC IDs                                              all
+    Uses Green Context                                             0
+    Waves Per SM                                               14.22
+    -------------------------------- --------------- ---------------
+
+    Section: Occupancy
+    ------------------------------- ----------- ------------
+    Metric Name                     Metric Unit Metric Value
+    ------------------------------- ----------- ------------
+    Block Limit SM                        block           24
+    Block Limit Registers                 block            8
+    Block Limit Shared Mem                block           16
+    Block Limit Warps                     block            6
+    Theoretical Active Warps per SM        warp           48
+    Theoretical Occupancy                     %          100
+    Achieved Occupancy                        %        96.73
+    Achieved Active Warps Per SM           warp        46.43
+    ------------------------------- ----------- ------------
+
+  pv_v6(const float *, const float *, float *, int, int, int) (1, 64, 1)x(16, 16, 1), Context 1, Stream 7, Device 0, CC 8.9
+    Section: Command line profiler metrics
+    ------------------------------------------------------------------------- ----------- ------------
+    Metric Name                                                               Metric Unit Metric Value
+    ------------------------------------------------------------------------- ----------- ------------
+    dram__bytes_read.sum                                                            Mbyte        18.79
+    dram__bytes_write.sum                                                            byte            0
+    gpu__time_duration.sum                                                             us       150.59
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_ld.sum                                     1,037
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_st.sum                                    12,015
+    l1tex__data_pipe_lsu_wavefronts_mem_shared_op_ld.sum                                     5,244,396
+    l1tex__t_requests_pipe_lsu_mem_global_op_ld.sum                                             98,304
+    l1tex__t_requests_pipe_lsu_mem_global_op_st.sum                                              1,024
+    l1tex__t_sectors_pipe_lsu_mem_global_op_ld.sum                                 sector    1,572,864
+    l1tex__t_sectors_pipe_lsu_mem_global_op_st.sum                                 sector       16,384
+    lts__t_sector_hit_rate.pct                                                          %        65.00
+    sm__warps_active.avg.pct_of_peak_sustained_active                                   %        38.41
+    smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio                 inst         0.82
+    smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio         inst         2.06
+    smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio        inst         2.65
+    smsp__inst_executed.sum                                                          inst   11,532,288
+    smsp__inst_executed_op_shared_ld.sum                                             inst    1,572,864
+    smsp__sass_average_data_bytes_per_sector_mem_global_op_ld.pct                       %          100
+    smsp__sass_thread_inst_executed_op_ffma_pred_on.sum                              inst  268,435,456
+    ------------------------------------------------------------------------- ----------- ------------
+
+    Section: Launch Statistics
+    -------------------------------- --------------- ---------------
+    Metric Name                          Metric Unit    Metric Value
+    -------------------------------- --------------- ---------------
+    Block Size                                                   256
+    # Launches                                                     1
+    Function Cache Configuration                     CachePreferNone
+    Grid Size                                                     64
+    Registers Per Thread             register/thread              67
+    Shared Memory Configuration Size           Kbyte          102.40
+    Driver Shared Memory Per Block       Kbyte/block            1.02
+    Dynamic Shared Memory Per Block       byte/block               0
+    Static Shared Memory Per Block       Kbyte/block           25.60
+    # SMs                                         SM              24
+    Stack Size                                                 1,024
+    Threads                                   thread          16,384
+    # TPCs                                                        12
+    Enabled TPC IDs                                              all
+    Uses Green Context                                             0
+    Waves Per SM                                                0.89
+    -------------------------------- --------------- ---------------
+
+    Section: Occupancy
+    ------------------------------- ----------- ------------
+    Metric Name                     Metric Unit Metric Value
+    ------------------------------- ----------- ------------
+    Block Limit SM                        block           24
+    Block Limit Registers                 block            3
+    Block Limit Shared Mem                block            3
+    Block Limit Warps                     block            6
+    Theoretical Active Warps per SM        warp           24
+    Theoretical Occupancy                     %           50
+    Achieved Occupancy                        %        38.41
+    Achieved Active Warps Per SM           warp        18.44
+    ------------------------------- ----------- ------------
+
+    OPT   Est. Local Speedup: 23.18%                                                                                    
+          The difference between calculated theoretical (50.0%) and measured achieved occupancy (38.4%) can be the      
+          result of warp scheduling overheads or workload imbalances during the kernel execution. Load imbalances can   
+          occur between warps within a block as well as across blocks of the same kernel. See the CUDA Best Practices   
+          Guide (https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#occupancy) for more details on     
+          optimizing occupancy.                                                                                         
+    ----- --------------------------------------------------------------------------------------------------------------
+    OPT   Est. Local Speedup: 50%                                                                                       
+          The 6.00 theoretical warps per scheduler this kernel can issue according to its occupancy are below the       
+          hardware maximum of 12. This kernel's theoretical occupancy (50.0%) is limited by the number of required      
+          registers, and the required amount of shared memory.                                                          
+

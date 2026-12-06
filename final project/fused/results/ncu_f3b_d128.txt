@@ -1,0 +1,23 @@
+# ncu (Nsight Compute 2026.4.0), RTX 4060 Laptop GPU, f3b at N = 2048, d = 64 and 128:
+#   ncu --metrics gpu__time_duration.sum,sm__warps_active.avg.pct_of_peak_sustained_active --section LaunchStats --section Occupancy --launch-count 1 ./fused f3b 2048 $d
+# only the lines below were kept (grep on time, grid, registers, shared memory, waves, block limits, occupancy)
+===== f3b N=2048 d=64
+    gpu__time_duration.sum                                     us       354.94
+    Grid Size                                                     32
+    Registers Per Thread             register/thread              64
+    Dynamic Shared Memory Per Block      Kbyte/block           44.54
+    Waves Per SM                                                0.67
+    Block Limit Registers                 block            4
+    Block Limit Shared Mem                block            2
+    Theoretical Occupancy                     %        33.33
+    Achieved Occupancy                        %        23.18
+===== f3b N=2048 d=128
+    gpu__time_duration.sum                                     us       816.45
+    Grid Size                                                     32
+    Registers Per Thread             register/thread              80
+    Dynamic Shared Memory Per Block      Kbyte/block           77.31
+    Waves Per SM                                                1.33
+    Block Limit Registers                 block            3
+    Block Limit Shared Mem                block            1
+    Theoretical Occupancy                     %        16.67
+    Achieved Occupancy                        %        16.66

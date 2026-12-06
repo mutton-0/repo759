@@ -10,12 +10,14 @@ three steps are in **one kernel** and S is never written to global memory:
 at most one row (f1), one chunk (f2) or one tile (f3) of it exists at a
 time, in shared memory.
 
-> **Status.** Compiled and run once, on a laptop **NVIDIA GeForce RTX 4060
-> Laptop GPU** (not Euler's RTX 4000 SFF Ada) with `run_local.sh`; every
-> version passes `test.sh` and every point of the sweep (max error
-> 1.43e-7). The tables in [Results](#results) are from that one output,
-> `results/run1.txt`. **The final run on Euler (`sbatch run_euler.sh`) has
-> not been done yet**, nor `ncu_euler.sh` and `torch_check.sh`.
+> **Status.** All results are from a laptop **NVIDIA GeForce RTX 4060
+> Laptop GPU**, not from Euler's RTX 4000 SFF Ada: **this part was not run
+> on Euler** (`run_euler.sh` and `ncu_euler.sh` are there but were not
+> submitted). On the laptop: `run_local.sh` (timing sweep,
+> `results/run1.txt`), `torch_check.sh` (`results/torch_check.txt`) and
+> `ncu_local.sh` (Nsight Compute, `results/ncu_local.txt`). Every version
+> passes `test.sh`, every point of the sweep (max error 1.43e-7) and the
+> PyTorch comparison (max difference 1.19e-7).
 
 Contents: [Versions](#versions), [Interface](#interface),
 [Build and run](#build-and-run), [Method](#method),
@@ -93,6 +95,7 @@ the team repo:
 
 ```bash
 bash run_local.sh 2>&1 | tee results/<name>.txt
+bash ncu_local.sh 2>&1 | tee results/<name>.txt   # Nsight, as ncu_euler.sh
 ```
 
 It takes the GPU architecture from `nvidia-smi`, builds this folder and
@@ -175,7 +178,9 @@ second script counts the bank-conflict degree of every shared access of f3
 (1 for all of them, for all d and tile sizes). This checks the algorithm
 and the indexing, not the CUDA code itself; that is what `test.sh` is for.
 The first GPU run (RTX 4060 Laptop, see [Results](#results)) compiled
-without changes to the kernels and passed `test.sh`.
+without changes to the kernels and passed `test.sh`. The bank-conflict
+count, however, did not fully hold on the GPU: Nsight shows a small number
+of conflicts in f3a and f3b (none in f3c), see Results, Table 5.
 
 ## Memory
 
@@ -209,18 +214,19 @@ the limit after that is read from the device
 
 ## Results
 
-**Machine: not Euler.** All numbers below are from one run of
-`bash run_local.sh` on a laptop, raw output in
-[`results/run1.txt`](results/run1.txt):
+**Machine: not Euler.** All numbers below are from one laptop. The
+timings (Tables 1 to 4) are from one run of `bash run_local.sh`, raw
+output in [`results/run1.txt`](results/run1.txt); the PyTorch check and
+the Nsight counters (Table 5) are separate runs on the same machine:
 
 - GPU: NVIDIA GeForce RTX 4060 Laptop GPU, compute capability 8.9, 24 SMs,
   8 GB, 99 KB opt-in shared memory per block, 80 W power limit; driver
   610.91 (Windows 11, WDDM, the GPU also drives the display); CUDA 13.3,
   MSVC 2022 host compiler.
 - Euler's GPU is an RTX 4000 SFF Ada (48 SMs, 20 GB), so the milliseconds
-  here say nothing about Euler. Only the ratios inside this one output are
-  compared, and the best tile size or the crossover points can be
-  different on Euler.
+  here say nothing about Euler. Only the ratios inside the one timing
+  output are compared, and the best tile size or the crossover points can
+  be different on Euler.
 - The SM clock was not fixed: over the samples with the GPU busy it was
   between 1935 and 2550 MHz (average 2417), with up to 80.4 W and 87 °C
   (the laptop is at its power and thermal limit). The versions of one size
@@ -229,9 +235,7 @@ the limit after that is read from the device
   are the same kernels for Nq = 1, yet they measured 0.018 and 0.033 ms at
   Nk = 1024, d = 64.
 
-**The final run on Euler (`sbatch run_euler.sh`) has not been done yet.**
-Nor have `ncu_euler.sh` (Nsight counters) and `torch_check.sh` (PyTorch
-comparison) been run.
+**Not run on Euler.** There is no Euler output for this part.
 
 ### Correctness
 
@@ -241,6 +245,14 @@ comparison) been run.
   d = 64 on this GPU).
 - Sweep: all 223 timed points PASS. Largest error over all of them,
   against the double-precision CPU reference: 1.43e-7 (limit 1e-4).
+- PyTorch (`torch_check.sh`, output in
+  [`results/torch_check.txt`](results/torch_check.txt)): the full output of
+  every version on the four shapes of the script (1024 x 64, 1000 x 128,
+  Nq = 1 with Nk = 16384, Nq = 7 with Nk = 1001) against PyTorch fp32,
+  both the matmul + softmax version and `scaled_dot_product_attention`:
+  54 comparisons PASS, 1 skip (f3c at d = 128), largest difference
+  1.19e-7 (limit 1e-4). PyTorch 2.15.0 (CPU build) in a separate Python
+  3.12 environment.
 
 ### 1. N = 4096, d = 64
 
@@ -341,23 +353,76 @@ Time in ms, 3 runs instead of 10. The last column is time(v6) / time(f3c).
 - "not run (TDR)" is the Windows guard of `sweep.sh`: from the previous N,
   one call was predicted at 2374 ms (f2, 65536), 9497 ms (f2, 131072) and
   1544 ms (f3a, 131072), above the 1.5 s limit. These are predictions, not
-  measurements. On Euler (Linux, no display) they run.
+  measurements. On Linux without a display (e.g. Euler) they would run.
+
+### 5. Nsight Compute, N = 2048, d = 64
+
+`bash ncu_local.sh` (the counters of `ncu_euler.sh`), Nsight Compute
+2026.4.0, first launch of each fused version and the three kernels of v6.
+Raw output in [`results/ncu_local.txt`](results/ncu_local.txt). Kernel
+times are under the profiler (which by default fixes the clocks to base),
+so they are not the times of the sweep.
+
+| kernel | time (µs) | DRAM read / write (MB) | L2 hit % | global ld: sectors per request, bytes used per sector | shared bank conflicts ld / st | FFMA (M) | regs | grid | occupancy theor. / achieved % | long-scoreboard stall per issue |
+|---|---|---|---|---|---|---|---|---|---|---|
+| f1 | 2460 | 16.92 / 0 | 100 | 9.6, 67% | 0 / 0 | 554.3 | 48 | 2048 | 83.3 / 82.2 | 27.9 |
+| f2 | 2720 | 7.99 / 0 | 97.5 | 9.6, 67% | 0 / 0 | 579.5 | 44 | 2048 | 83.3 / 83.2 | 19.0 |
+| f3a | 458.2 | 9.24 / 0 | 91.3 | 16.0, 100% | 1,769 / 66,007 | 558.9 | 48 | 64 | 50.0 / 41.7 | 0.93 |
+| f3b | 354.3 | 2.18 / 0 | 86.7 | 16.0, 100% | 1,180 / 25,758 | 558.9 | 64 | 32 | 33.3 / 23.2 | 0.71 |
+| f3c | 315.3 | 5.18 / 0 | 89.2 | 16.0, 100% | 0 / 0 | 558.9 | 96 | 16 | 16.7 / 16.7 | 0.51 |
+| v6: qk_v4 | 99.0 | 1.93 / 1.04 | 96.7 | 16.0, 100% | 0 / 0 | 268.4 | 168 | 256 | 16.7 / 16.8 | 0.42 |
+| v6: softmax_v3 | 74.7 | 16.86 / 1.49 | 70.0 | 16.0, 100% | 5,098 / 3,632 | 17.8 | 26 | 2048 | 100 / 96.7 | 19.5 |
+| v6: pv_v6 | 150.6 | 18.79 / 0 | 65.0 | 16.0, 100% | 1,037 / 12,015 | 268.4 | 67 | 64 | 50.0 / 38.4 | 2.06 |
+| v6, sum of 3 | 324.3 | 37.58 / 2.53 | | | | 554.6 | | | | |
+
+(The profiler printed an L2 hit rate of 100.05% for f1.)
+
+- **DRAM traffic.** The three kernels of v6 read 37.6 MB from DRAM (S is
+  16 MB here); f3b reads 2.2 MB, about 1/17 of that, and f3a and f3c 9.2
+  and 5.2 MB. At this size v6 writes only 2.5 MB of its 16 MB S back to
+  DRAM, so most of S stays in L2 between its kernels. The profile is only
+  at N = 2048; in the sweep (`results/run1.txt`) the softmax stage is 36%
+  of v6's time at N = 4096 and 41% at N = 32768.
+- **f1 and f2 wait on memory.** Their global loads use 9.6 sectors per
+  request with two thirds of each sector used (f3 and v6: 16 sectors per
+  request of 128-bit loads, all bytes used), and the long-scoreboard
+  stall ratio (warps waiting on a global load, per issued instruction) is
+  27.9 (f1) and 19.0 (f2) against below 1 in f3. This fits the score step
+  of f1 and f2, where the 32 threads of a warp read 32 different rows of
+  K. The FFMA count is about the same as f3 (554 to 580 M), so the
+  slowdown is not extra arithmetic.
+- **Occupancy of f3.** f3c has 16 blocks for 24 SMs at N = 2048 (8 SMs
+  idle) and is still the fastest kernel; f3b has 32 blocks, 2 per SM at
+  most (shared memory), so the grid is 0.67 waves.
+- **Bank conflicts.** The emulation (`emu/banks.rb`) predicted no bank
+  conflict in f3. The counter shows none for f3c, but some for f3a (1,769
+  on loads, 66,007 on stores) and f3b (1,180 / 25,758). The load conflicts
+  are small next to the shared-load wavefronts (18.4 M in f3a, 10.0 M in
+  f3b). Where they come from was not investigated.
+- **d = 128** (extra run, [`results/ncu_f3b_d128.txt`](results/ncu_f3b_d128.txt)):
+  f3b at N = 2048 needs 77.3 kB (75.5 KiB; ncu counts 1000 bytes per kB)
+  of shared memory per block, so 1 block per SM (2 at d = 64), 16.7% theoretical occupancy (33.3% at d = 64) and 1.33
+  waves for 32 blocks on 24 SMs; it took 816 µs against 355 µs at d = 64
+  for twice the work.
 
 ### What the numbers say (on this GPU)
 
 - **f3 against v6 (the goal of f3).** At d = 64 the best f3 is faster than
   v6 from N = 2048 up (1.13x at 2048, 1.47x at 4096, 1.81x at 8192,
   1.84x at 32768), also at N = 256 and 512, and the same speed at N = 1024
-  (0.99). At d = 128 f3 is faster only at N = 4096 and 8192, by 1.07x; at
-  N = 512 to 2048 it is 0.73x to 0.78x of v6, i.e. **slower**. One reason
-  that fits, not checked with Nsight: f3b with d = 128 needs 75.5 KB of
-  shared memory, so one block per SM (100 KB per SM), and N = 2048 gives
-  32 blocks of 64 rows for 24 SMs.
+  (0.99). At d = 128 f3 is faster only at N = 4096 and 8192, by 1.07x;
+  at N = 256 it is about the same (0.98) and at N = 512 to 2048 it is
+  0.73x to 0.78x of v6, i.e. **slower**. Nsight shows what limits f3b at
+  d = 128 (Table 5): 75.5 KiB of shared memory per block, so one block per
+  SM and 16.7% theoretical occupancy, and at N = 2048 its 32 blocks are
+  1.33 waves on 24 SMs. Splitting the keys of a block's rows over several
+  blocks (as f2s does for one row) would give more, smaller blocks; that
+  was not tried.
 - **The best tile depends on the size.** At d = 64, f3a is fastest at
   N = 256, f3b at 512, 1024 and 4096, f3c at 2048 and 8192 and in all the
-  long sequences (at 4096 f3b and f3c are within 0.3%). `fused` uses f3b; at N = 8192 f3c is 1.30x faster
-  than f3b. The rule was not changed from this laptop run; it should be set
-  from the Euler run.
+  long sequences (at 4096 f3b and f3c are within 0.3%). `fused` uses f3b;
+  at N = 8192 f3c is 1.30x faster than f3b. The rule was left as it was:
+  these crossovers come from one laptop GPU with 24 SMs.
 - **f1 and f2 are slower than v1.** At N = 4096, d = 64: f1 9.73 ms, f2
   9.37 ms, v1 5.57 ms. Keeping the score row in shared memory does not make
   up for every block reading all of K and V. Online softmax (f2) is about
@@ -477,9 +542,10 @@ P V to the R x d outputs, which stay in registers until the end.
 - f3 is written for prefill; with few query rows its blocks are mostly
   empty.
 - At d = 128, f3 is slower than v6 for N = 512 to 2048 on the RTX 4060
-  Laptop (see Results).
-- Measured on one laptop GPU only; the Euler run, the Nsight counters and
-  the PyTorch check are still to do (see Status).
+  Laptop (one block per SM, see Results).
+- Measured on one laptop GPU only (RTX 4060 Laptop, 24 SMs, 8 GB); not run
+  on Euler. Long sequences past the Windows TDR limit (f2 at N >= 65536,
+  f3a at 131072) were not run.
 
 ## Files
 
@@ -497,5 +563,9 @@ P V to the R x d outputs, which stay in registers until the end.
 | `run_euler.sh` | Slurm job: build, then `sweep.sh` |
 | `run_local.sh` | the same on a machine without Slurm |
 | `ncu_euler.sh` | Slurm job: Nsight Compute counters |
+| `ncu_local.sh` | the same counters on a machine without Slurm |
 | `emu/` | the emulation of the kernels (`emu.rb`) and the bank-conflict count of f3 (`banks.rb`), Ruby |
 | `results/run1.txt` | output of `run_local.sh` on the RTX 4060 Laptop GPU (the tables in Results); the machine name and the local path in two error lines were replaced by `(removed)` and `<repo>`, nothing else was changed |
+| `results/torch_check.txt` | output of `torch_check.sh` (PyTorch 2.15.0, CPU) |
+| `results/ncu_local.txt` | output of `ncu_local.sh` (Table 5); the local path of the profiled programs was replaced by `<repo>` |
+| `results/ncu_f3b_d128.txt` | occupancy of f3b at d = 64 and 128 (the command and the kept lines are in the file) |
