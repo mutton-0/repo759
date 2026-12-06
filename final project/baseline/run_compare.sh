@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Submit from the baseline directory:  sbatch run_compare.sh
 # Same problem sizes on the CPU versions, PyTorch (CPU) and the CUDA versions
-# of ../PartB and ../memopt in one job (one GPU), so they can go in one plot
+# of ../PartB, ../memopt and ../fused in one job (one GPU), so they can go in one plot
 # (plot.py). Ends with the OpenMP thread scaling (plot_threads.py).
-# PyTorch is expected in ~/venv-torch (CPU build).
+# PyTorch is expected in ~/venv-torch (CPU build) and ~/venv-torch-cuda (CUDA
+# build, run on the same GPU as the kernels).
 #SBATCH -p instruction
 #SBATCH -J compare
 #SBATCH -n 1
@@ -17,10 +18,14 @@ module load nvidia/cuda
 cd "$SLURM_SUBMIT_DIR"
 make bench bench_b
 (cd ../memopt && make)
+(cd ../fused && make)
 PY=$HOME/venv-torch/bin/python
+PY_GPU=$HOME/venv-torch-cuda/bin/python
+$PY_GPU -c "import torch; print('torch', torch.__version__, 'cuda', torch.version.cuda, torch.cuda.get_device_name(0))"
 D=64
 B="b_naive b_tiled b_tiled_warp"
 GPU="v0 v1 v3 v4b v4m v6"
+FUSED="f2 f3b f3c fused"
 DUMP=dump_$SLURM_JOB_ID
 hostname
 ../memopt/memopt info
@@ -33,8 +38,10 @@ run_point() {  # Nk Nq
   ./bench cpu_blocked $NK $D $NQ
   OMP_NUM_THREADS=8 ./bench cpu_blocked_omp $NK $D $NQ
   $PY torch_ref.py $DUMP $NK $D $NQ --threads 8
+  $PY_GPU torch_ref.py $DUMP $NK $D $NQ --device cuda
   for v in $B; do ./bench_b $v $NK $D $NQ; done
   for v in $GPU; do ../memopt/memopt $v $NK $D $NQ; done
+  for v in $FUSED; do ../fused/fused $v $NK $D $NQ; done
 }
 
 echo "## prefill"

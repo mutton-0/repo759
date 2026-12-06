@@ -36,6 +36,7 @@ Two jobs, both on the same node (euler04, **RTX 4000 SFF Ada**, 8 CPU threads); 
 | what is timed | the computation only (QK^T, softmax, PV); input generation and the error check are outside |
 | CPU and PyTorch (CPU) | one warm-up run, then the minimum of 5 runs |
 | CUDA | 300 ms of warm-up, then the minimum of 10 runs, CUDA events; data already on the GPU, copies not timed |
+| PyTorch (GPU) | 300 ms of warm-up, then the minimum of at least 10 runs, `perf_counter` with `torch.cuda.synchronize` (host timing) |
 | across jobs | the best of the two jobs |
 | speedup | over `cpu_serial` at the same size, unless another reference is named |
 
@@ -89,6 +90,60 @@ Notes:
 5. `b_naive` and `memopt v0` are both three-kernel naive versions but v0 is about 2.4x slower at N = 4096. v0 deliberately walks the row dimension with the thread index; choose which one is "naive" before quoting a speedup.
 6. Decoding is different: the work is small and the CPU (PyTorch) is as fast as or faster than the CUDA versions at every size here. The best CUDA version at Nk = 65536 is v6 (1.86 ms).
 7. `../PartB/naive.cu` uses `CUDART_INF_F` without including `math_constants.h`; the Makefile adds `-include math_constants.h` so it compiles.
+
+## Euler with part D (fused) and PyTorch on the GPU
+
+`run_compare.sh` now also runs `../fused` (f2, f3b, f3c and `fused`) and
+`torch_ref.py --device cuda` (PyTorch from `~/venv-torch-cuda`, CUDA build) in
+the same job as everything else. Two jobs on the same node (euler04, RTX 4000 SFF Ada),
+raw outputs in `results/compare_fused_run1.txt` and `results/compare_fused_run2.txt`;
+the run of `../fused/run_euler.sh` on the same node is in `results/fused_euler_sweep.txt`.
+All points PASS (error limit 1e-4). `fused` is f3b for Nq >= 64 and f2s
+(keys split over blocks) for decoding.
+
+Timing: kernels with CUDA events; PyTorch (GPU) with `time.perf_counter` around the call
+and `torch.cuda.synchronize` (300 ms warm-up, minimum of at least 10 runs), so its times
+include the launch overhead of Python and are less comparable below about 0.05 ms.
+
+The GPU times of the two jobs differ by up to about 30% (v4m at N = 4096: 1.29 ms in the
+first job, 0.98 ms in the second), so only the versions of the same job are compared;
+the tables take the best of the two jobs for each point. The tables above come from
+earlier jobs, so numbers can differ from them.
+
+Prefill, total time in ms:
+
+| version | N = 256 | 512 | 1024 | 2048 | 4096 | 8192 |
+|---|---|---|---|---|---|---|
+| CPU serial | 2.12 | 8.56 | 34.2 | 139 | 553 | 2211 |
+| CPU reordered + blocked, 8 threads | 0.25 | 6.00 | 11.9 | 12.7 | 49.3 | 199 |
+| PyTorch sdpa (CPU) | 0.12 | 0.21 | 1.36 | 2.78 | 10.5 | 44.0 |
+| CUDA naive (memopt v0) | 0.20 | 0.53 | 1.72 | 5.86 | 23.7 | 91.7 |
+| CUDA part B tiled + warp softmax | 0.021 | 0.056 | 0.20 | 0.73 | 3.48 | 14.6 |
+| memopt v4m | 0.028 | 0.041 | 0.082 | 0.22 | 0.98 | 3.97 |
+| memopt v6 | 0.025 | 0.035 | 0.070 | 0.20 | 0.96 | 3.79 |
+| fused (f2s) | 0.029 | 0.054 | 0.11 | 0.22 | 0.71 | 2.22 |
+| PyTorch (GPU), faster of matmul + softmax and sdpa | 0.035 | 0.038 | 0.056 | 0.18 | 0.69 | 2.20 |
+
+Decoding (Nq = 1), total time in ms:
+
+| version | Nk = 1024 | 4096 | 16384 | 65536 |
+|---|---|---|---|---|
+| CPU serial | 0.033 | 0.13 | 0.52 | 2.16 |
+| CPU reordered + blocked, 8 threads | 0.032 | 0.13 | 0.52 | 2.14 |
+| PyTorch sdpa (CPU) | 0.021 | 0.059 | 0.20 | 1.00 |
+| CUDA naive (memopt v0) | 0.098 | 0.37 | 1.45 | 7.44 |
+| CUDA part B tiled + warp softmax | 0.032 | 0.11 | 0.48 | 2.04 |
+| memopt v4m | 0.053 | 0.17 | 0.64 | 2.54 |
+| memopt v6 | 0.043 | 0.13 | 0.47 | 1.88 |
+| fused f3b (`fused` at Nq = Nk) | 0.016 | 0.016 | 0.024 | 0.053 |
+| PyTorch (GPU), faster of matmul + softmax and sdpa | 0.030 | 0.032 | 0.034 | 0.061 |
+
+- Prefill, N = 4096: fused 0.71 ms, PyTorch (GPU) 0.69 ms, v6 0.96 ms. At N = 512 and 1024 PyTorch is 1.4x
+  and 1.9x faster than fused, and v6 is faster than fused up to N = 2048.
+- Decoding, Nk = 65536: fused 0.053 ms, PyTorch (GPU) 0.061 ms, v6 1.88 ms (35x), PyTorch (CPU) 1.00 ms.
+  K and V together are 33.5 MB here, less than the 40 MB L2 of this GPU, so repeated runs
+  probably read them from L2 (an estimate from the sizes, not measured).
+- The OpenMP times at N = 512 to 2048 (about 6 and 12 ms) are in the earlier runs too; the cause was not checked.
 
 ## Results on the RTX 5090 machine
 

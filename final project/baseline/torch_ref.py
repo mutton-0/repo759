@@ -7,7 +7,9 @@ Reads the same inputs the C++ versions used (CPU by default, --device cuda runs
 the same two versions on the GPU, names get a _cuda suffix), computes
 softmax(Q K^T / sqrt(d)) V with PyTorch, compares it with O.bin (max abs
 error, limit 1e-4) and times two PyTorch versions: the plain matmul/softmax
-one and torch.nn.functional.scaled_dot_product_attention.
+one and torch.nn.functional.scaled_dot_product_attention. On the CPU: one
+warm-up run, minimum of --reps runs; with --device cuda: 300 ms warm-up,
+minimum of at least 10 runs.
 """
 import sys
 import time
@@ -23,6 +25,12 @@ def timeit(fn, reps, cuda):
     sync = torch.cuda.synchronize if cuda else (lambda: None)
     fn()  # warmup
     sync()
+    if cuda:  # same rule as ../memopt/main.cu: 300 ms warm-up, minimum of 10 runs
+        reps = max(reps, 10)
+        start = time.perf_counter()
+        while (time.perf_counter() - start) * 1e3 < 300.0:
+            fn()
+            sync()
     best = 1e30
     for _ in range(reps):
         sync()
