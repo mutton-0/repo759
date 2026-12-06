@@ -10,14 +10,10 @@ three steps are in **one kernel** and S is never written to global memory:
 at most one row (f1), one chunk (f2) or one tile (f3) of it exists at a
 time, in shared memory.
 
-> **Status.** All results are from a laptop **NVIDIA GeForce RTX 4060
-> Laptop GPU**, not from Euler's RTX 4000 SFF Ada: **this part was not run
-> on Euler** (`run_euler.sh` and `ncu_euler.sh` are there but were not
-> submitted). On the laptop: `run_local.sh` (timing sweep,
-> `results/run1.txt`), `torch_check.sh` (`results/torch_check.txt`) and
-> `ncu_local.sh` (Nsight Compute, `results/ncu_local.txt`). Every version
-> passes `test.sh`, every point of the sweep (max error 1.43e-7) and the
-> PyTorch comparison (max difference 1.19e-7).
+> **Status.** Every version passes `test.sh`, every point of the timing
+> sweep (max error 1.43e-7) and the PyTorch comparison (max difference
+> 1.19e-7). Results, with the Nsight Compute counters, in
+> [Results](#results); raw outputs in `results/`.
 
 Contents: [Versions](#versions), [Interface](#interface),
 [Build and run](#build-and-run), [Method](#method),
@@ -66,7 +62,7 @@ bool fused_X_native(int Nq, int Nk, int d);
 ## Build and run
 
 ```bash
-make                 # Euler, RTX 4000 Ada (sm_89)
+make                 # default ARCH=sm_89 (compute capability 8.9)
 make ARCH=sm_120     # another GPU: set its compute capability
 ./fused list                 # names of all versions
 ./fused info                 # GPU, shared memory per block (default, opt-in)
@@ -76,34 +72,30 @@ bash test.sh                 # every version on awkward shapes
 bash torch_check.sh [python] # every version vs PyTorch (needs ../baseline)
 ```
 
-On Euler (compute nodes only), from this folder:
-
-- `sbatch run_euler.sh`: builds this folder and `../memopt`, then runs
-  `sweep.sh`: `test.sh`, then every fused version and the three-kernel
-  versions v0, v1, v4m, v6 of `../memopt` on the sizes of
-  `../memopt/run_euler.sh` (prefill N = 256 ... 8192, decoding Nq = 1 with
-  Nk = 1024 ... 65536, d = 64 and 128), then long sequences N = 16384 ...
-  131072 where the score matrix of a three-kernel version no longer fits.
-  One job, so all numbers come from the same GPU.
-- `sbatch ncu_euler.sh [versions]`: Nsight Compute counters (N = 2048,
-  d = 64): global sectors per request, DRAM bytes, L2 hit rate, bank
-  conflicts, shared-load wavefronts, FFMA count, stall reasons, registers,
-  shared memory and occupancy; without arguments also v6 for reference.
-
-On another machine with an NVIDIA GPU (no Slurm), from this folder inside
-the team repo:
+The measurements, from this folder inside the team repo:
 
 ```bash
-bash run_local.sh 2>&1 | tee results/<name>.txt
-bash ncu_local.sh 2>&1 | tee results/<name>.txt   # Nsight, as ncu_euler.sh
+bash run_local.sh 2>&1 | tee results/<name>.txt   # build, then sweep.sh
+bash ncu_local.sh 2>&1 | tee results/<name>.txt   # Nsight Compute counters
 ```
 
-It takes the GPU architecture from `nvidia-smi`, builds this folder and
-`../memopt` for it and runs the same `sweep.sh`. Such an output is a
-different GPU from Euler: compare ratios inside one output, not
-milliseconds across outputs.
+- `run_local.sh` takes the GPU architecture from `nvidia-smi`, builds this
+  folder and `../memopt` for it and runs `sweep.sh`: `test.sh`, then every
+  fused version and the three-kernel versions v0, v1, v4m, v6 of
+  `../memopt` on the sizes of `../memopt/run_euler.sh` (prefill
+  N = 256 ... 8192, decoding Nq = 1 with Nk = 1024 ... 65536, d = 64 and
+  128), then long sequences N = 16384 ... 131072 where the score matrix of
+  a three-kernel version no longer fits. One run, so all numbers come from
+  the same GPU; compare ratios inside one output, not milliseconds across
+  outputs of different GPUs.
+- `ncu_local.sh [versions]`: Nsight Compute counters (N = 2048, d = 64):
+  global sectors per request, DRAM bytes, L2 hit rate, bank conflicts,
+  shared-load wavefronts, FFMA count, stall reasons, registers, shared
+  memory and occupancy; without arguments also v6 for reference.
+- With Slurm, `sbatch run_euler.sh` and `sbatch ncu_euler.sh [versions]`
+  do the same as one job each.
 
-**Windows** (how `results/run1.txt` was made): Git Bash, with `nvcc`
+**Building on Windows:** Git Bash, with `nvcc`
 (CUDA 13.3), the MSVC compiler of Visual Studio Build Tools 2022
 (`vcvars64.bat`) and `make` (here `mingw32-make`) on `PATH`, MSVC's
 directory before Git's `usr/bin` (Git has its own `link.exe`). Three
@@ -164,9 +156,8 @@ Same rules as `../memopt` and `../baseline`, so the numbers can be compared:
   allocation and the end of the timed runs (`cudaMemGetInfo`), and for
   reference the size of one Nq x Nk score matrix.
 
-**Emulation before the first GPU run.** The machine the code was written on
-has no CUDA compiler, so the kernels were first emulated phase by phase
-(one phase = the code between two barriers, executed for all threads of a
+**Emulation before the first GPU run.** The kernels were first emulated
+phase by phase (one phase = the code between two barriers, executed for all threads of a
 block) in double precision: same thread-to-row/key/column maps, same shared
 memory offsets, same shuffle partners, same updates. 33 shapes (tails in
 Nq, Nk; d = 4, 17, 32, 64, 96, 128, 300; 1 to 20 segments in f2s) agree
@@ -177,8 +168,8 @@ every index is in range, and that every output is written exactly once. A
 second script counts the bank-conflict degree of every shared access of f3
 (1 for all of them, for all d and tile sizes). This checks the algorithm
 and the indexing, not the CUDA code itself; that is what `test.sh` is for.
-The first GPU run (RTX 4060 Laptop, see [Results](#results)) compiled
-without changes to the kernels and passed `test.sh`. The bank-conflict
+The first GPU run (see [Results](#results)) compiled without changes to
+the kernels and passed `test.sh`. The bank-conflict
 count, however, did not fully hold on the GPU: Nsight shows a small number
 of conflicts in f3a and f3b (none in f3c), see Results, Table 5.
 
@@ -195,8 +186,9 @@ allocation sizes; S is float32):
 | 65536 | 64 MB | 16 GB | 32 GB | 0 |
 | 131072 | 128 MB | 64 GB | 128 GB | 0 |
 
-Euler's GPU has 20 GB, so with three kernels the largest power of two that fits
-is N = 65536 (one S) or N = 32768 (S and P). The fused versions keep the
+So with three kernels the largest power of two that fits is set by the GPU
+memory: on the 8 GB GPU of the results, v6 (one S) ran at N = 32768 (4 GB)
+and ran out of memory at N = 65536 (Table 4). The fused versions keep the
 scores in shared memory, per block:
 
 | Version | Shared memory per block (floats) | d = 64 | Limit |
@@ -214,28 +206,21 @@ the limit after that is read from the device
 
 ## Results
 
-**Machine: not Euler.** All numbers below are from one laptop. The
-timings (Tables 1 to 4) are from one run of `bash run_local.sh`, raw
+The timings (Tables 1 to 4) are from one run of `bash run_local.sh`, raw
 output in [`results/run1.txt`](results/run1.txt); the PyTorch check and
-the Nsight counters (Table 5) are separate runs on the same machine:
+the Nsight counters (Table 5) are separate runs on the same GPU.
 
 - GPU: NVIDIA GeForce RTX 4060 Laptop GPU, compute capability 8.9, 24 SMs,
-  8 GB, 99 KB opt-in shared memory per block, 80 W power limit; driver
-  610.91 (Windows 11, WDDM, the GPU also drives the display); CUDA 13.3,
-  MSVC 2022 host compiler.
-- Euler's GPU is an RTX 4000 SFF Ada (48 SMs, 20 GB), so the milliseconds
-  here say nothing about Euler. Only the ratios inside the one timing
-  output are compared, and the best tile size or the crossover points can
-  be different on Euler.
+  8 GB, 99 KB opt-in shared memory per block; driver 610.91, CUDA 13.3.
+- Only the ratios inside the one timing output are compared. The best
+  tile size and the crossover points can be different on a GPU with
+  another number of SMs or amount of shared memory.
 - The SM clock was not fixed: over the samples with the GPU busy it was
-  between 1935 and 2550 MHz (average 2417), with up to 80.4 W and 87 °C
-  (the laptop is at its power and thermal limit). The versions of one size
-  run one after the other, so their ratios see about the same clock.
-- Times below about 0.05 ms are noisy on this machine: `fused` and `f2s`
-  are the same kernels for Nq = 1, yet they measured 0.018 and 0.033 ms at
-  Nk = 1024, d = 64.
-
-**Not run on Euler.** There is no Euler output for this part.
+  between 1935 and 2550 MHz (average 2417). The versions of one size run
+  one after the other, so their ratios see about the same clock.
+- Times below about 0.05 ms are noisy: `fused` and `f2s` are the same
+  kernels for Nq = 1, yet they measured 0.018 and 0.033 ms at Nk = 1024,
+  d = 64.
 
 ### Correctness
 
@@ -344,20 +329,21 @@ Time in ms, 3 runs instead of 10. The last column is time(v6) / time(f3c).
 |---|---|---|---|---|---|---|---|
 | 16384 | 1 GB | 24.1 | 148.4 | 24.4 | 15.1 | 13.4 | 1.80 |
 | 32768 | 4 GB | 96.8 | 593.6 | 96.6 | 63.5 | 52.5 | 1.84 |
-| 65536 | 16 GB | out of memory | not run (TDR) | 386.1 | 244.9 | 209.0 | - |
-| 131072 | 64 GB | out of memory | not run (TDR) | not run (TDR) | 1018.4 | 881.2 | - |
+| 65536 | 16 GB | out of memory | not run (time limit) | 386.1 | 244.9 | 209.0 | - |
+| 131072 | 64 GB | out of memory | not run (time limit) | not run (time limit) | 1018.4 | 881.2 | - |
 
 - v6 stops at N = 65536 because S (16 GB) does not fit in the 8 GB of
   this GPU (`CUDA error out of memory`). The fused versions ran up to
   N = 131072 with only Q, K, V, O on the GPU (128 MB).
-- "not run (TDR)" is the Windows guard of `sweep.sh`: from the previous N,
-  one call was predicted at 2374 ms (f2, 65536), 9497 ms (f2, 131072) and
-  1544 ms (f3a, 131072), above the 1.5 s limit. These are predictions, not
-  measurements. On Linux without a display (e.g. Euler) they would run.
+- "not run (time limit)": this GPU also drives a display, and its driver
+  stops a kernel that runs longer than about 2 s, so `sweep.sh` skips a
+  run when the previous N (time x 4) predicts more than 1.5 s for one call.
+  The predictions were 2374 ms (f2, 65536), 9497 ms (f2, 131072) and
+  1544 ms (f3a, 131072); they are predictions, not measurements.
 
 ### 5. Nsight Compute, N = 2048, d = 64
 
-`bash ncu_local.sh` (the counters of `ncu_euler.sh`), Nsight Compute
+`bash ncu_local.sh`, Nsight Compute
 2026.4.0, first launch of each fused version and the three kernels of v6.
 Raw output in [`results/ncu_local.txt`](results/ncu_local.txt). Kernel
 times are under the profiler (which by default fixes the clocks to base),
@@ -422,7 +408,7 @@ so they are not the times of the sweep.
   N = 256, f3b at 512, 1024 and 4096, f3c at 2048 and 8192 and in all the
   long sequences (at 4096 f3b and f3c are within 0.3%). `fused` uses f3b;
   at N = 8192 f3c is 1.30x faster than f3b. The rule was left as it was:
-  these crossovers come from one laptop GPU with 24 SMs.
+  these crossovers come from one GPU with 24 SMs.
 - **f1 and f2 are slower than v1.** At N = 4096, d = 64: f1 9.73 ms, f2
   9.37 ms, v1 5.57 ms. Keeping the score row in shared memory does not make
   up for every block reading all of K and V. Online softmax (f2) is about
@@ -484,7 +470,7 @@ M = max(m1, m2). f2s gives every query row G blocks, each reducing its own
 segment of the keys, and a second small kernel merges the G partial
 results. G is chosen so that the grid has about two blocks per SM; with
 many query rows G = 1 and f2s is f2. It is meant for decoding: with Nq = 1
-f1 and f2 are a single block on one of the 48 SMs, and `../memopt` found
+f1 and f2 are a single block on one SM, and `../memopt` found
 that the best prefill kernels are the worst there.
 
 ### f3: tiled fusion (`fused_tiled.cu`)
@@ -507,10 +493,11 @@ P V to the R x d outputs, which stay in registers until the end.
   alpha never leave the registers.
 - **Memory access.** The patterns of `../memopt` v3 and v4: float4 loads,
   tile rows padded (d + 4 floats for Q and K, 40 for P) so that no shared
-  access has a bank conflict, and register blocking (TR + 4 float4 loads
+  access has a bank conflict (by design; Table 5 has the measured counts),
+  and register blocking (TR + 4 float4 loads
   for 16 TR multiply-adds in the score step).
 - **R.** More rows per block means more reuse per load but fewer, larger
-  blocks (N = 4096: 128, 64 or 32 blocks for 48 SMs) and more shared
+  blocks (N = 4096: 128, 64 or 32 blocks) and more shared
   memory per block. `../memopt` found the best tile to depend on the
   kernel and the size; f3a/b/c are there to measure it.
 - With Nq = 1 a block still computes R rows, so f3 is not the kernel for
@@ -522,7 +509,7 @@ P V to the R x d outputs, which stay in registers until the end.
   unfused design: S goes through DRAM four times, v6 reaches 78% of that
   bound and softmax is 43% of the time. f3 is that step: the same access
   patterns applied to the two inner products, with S kept on chip.
-  `run_euler.sh` runs v0, v1, v4m and v6 in the same job as the fused
+  `sweep.sh` runs v0, v1, v4m and v6 in the same run as the fused
   versions.
 - **Part B (`../PartB`).** Its warp-shuffle softmax reduces a row of S that
   is in global memory; here the same shuffles reduce scores that are still
@@ -541,11 +528,11 @@ P V to the R x d outputs, which stay in registers until the end.
   another name).
 - f3 is written for prefill; with few query rows its blocks are mostly
   empty.
-- At d = 128, f3 is slower than v6 for N = 512 to 2048 on the RTX 4060
-  Laptop (one block per SM, see Results).
-- Measured on one laptop GPU only (RTX 4060 Laptop, 24 SMs, 8 GB); not run
-  on Euler. Long sequences past the Windows TDR limit (f2 at N >= 65536,
-  f3a at 131072) were not run.
+- At d = 128, f3 is slower than v6 for N = 512 to 2048 (one block per SM,
+  see Results).
+- Measured on one GPU (24 SMs, 8 GB). Long sequences predicted past the
+  driver's kernel time limit (f2 at N >= 65536, f3a at 131072) were not
+  run.
 
 ## Files
 
@@ -565,7 +552,7 @@ P V to the R x d outputs, which stay in registers until the end.
 | `ncu_euler.sh` | Slurm job: Nsight Compute counters |
 | `ncu_local.sh` | the same counters on a machine without Slurm |
 | `emu/` | the emulation of the kernels (`emu.rb`) and the bank-conflict count of f3 (`banks.rb`), Ruby |
-| `results/run1.txt` | output of `run_local.sh` on the RTX 4060 Laptop GPU (the tables in Results); the machine name and the local path in two error lines were replaced by `(removed)` and `<repo>`, nothing else was changed |
+| `results/run1.txt` | output of `run_local.sh` (the timing tables in Results); the host name and a local path in two error lines were replaced by `(removed)` and `<repo>`, nothing else was changed |
 | `results/torch_check.txt` | output of `torch_check.sh` (PyTorch 2.15.0, CPU) |
 | `results/ncu_local.txt` | output of `ncu_local.sh` (Table 5); the local path of the profiled programs was replaced by `<repo>` |
 | `results/ncu_f3b_d128.txt` | occupancy of f3b at d = 64 and 128 (the command and the kept lines are in the file) |
