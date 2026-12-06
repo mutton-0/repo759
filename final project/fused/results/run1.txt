@@ -1,0 +1,662 @@
+## machine
+NVIDIA GeForce RTX 4060 Laptop GPU, 8.9, 8188 MiB, 610.91
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+arch sm_89
+nvcc -O3 -std=c++17 -arch=sm_89 -lineinfo -Xcompiler /O2 -Xcompiler /W3 -Xptxas -O3 main.cu fused.cu fused_online.cu fused_tiled.cu -o fused
+main.cu
+tmpxft_000061b8_00000000-7_main.cudafe1.cpp
+fused.cu
+tmpxft_000061b8_00000000-11_fused.cudafe1.cpp
+fused_online.cu
+tmpxft_000061b8_00000000-15_fused_online.cudafe1.cpp
+fused_tiled.cu
+tmpxft_000061b8_00000000-19_fused_tiled.cudafe1.cpp
+nvcc -O3 -std=c++17 -arch=sm_89 -lineinfo -Xcompiler /O2 -Xcompiler /W3 -Xptxas -O3 main.cu v0_naive.cu v1_coalesced.cu v2_smem_pad.cu v3_float4.cu v4_regblock.cu v6_double_buffer.cu -o memopt
+main.cu
+tmpxft_00009890_00000000-7_main.cudafe1.cpp
+v0_naive.cu
+tmpxft_00009890_00000000-11_v0_naive.cudafe1.cpp
+v1_coalesced.cu
+tmpxft_00009890_00000000-15_v1_coalesced.cudafe1.cpp
+v2_smem_pad.cu
+tmpxft_00009890_00000000-19_v2_smem_pad.cudafe1.cpp
+v3_float4.cu
+tmpxft_00009890_00000000-23_v3_float4.cudafe1.cpp
+v4_regblock.cu
+tmpxft_00009890_00000000-27_v4_regblock.cudafe1.cpp
+v6_double_buffer.cu
+tmpxft_00009890_00000000-31_v6_double_buffer.cudafe1.cpp
+node (removed)
+gpu NVIDIA GeForce RTX 4060 Laptop GPU  cc 8.9  SMs 24  clock 2250 MHz  memory 8.0 GB
+shared_bytes  per_block 49152  per_block_optin 101376  per_sm 102400
+f1_max_keys  d64 24992  d128 24928
+## test
+pass  f1 (33 17 3)  max_err 2.215e-08 (3 rows checked)  PASS
+pass  f2 (33 17 3)  max_err 2.215e-08 (3 rows checked)  PASS
+pass  f2s (33 17 3)  max_err 2.215e-08 (3 rows checked)  PASS
+skip  f3a (33 17 3)
+skip  f3b (33 17 3)
+skip  f3c (33 17 3)
+pass  fused (33 17 3)  max_err 2.215e-08 (3 rows checked)  PASS
+pass  f1 (1 64 1)  max_err 0.000e+00 (1 rows checked)  PASS
+pass  f2 (1 64 1)  max_err 0.000e+00 (1 rows checked)  PASS
+pass  f2s (1 64 1)  max_err 0.000e+00 (1 rows checked)  PASS
+pass  f3a (1 64 1)  max_err 0.000e+00 (1 rows checked)  PASS
+pass  f3b (1 64 1)  max_err 0.000e+00 (1 rows checked)  PASS
+pass  f3c (1 64 1)  max_err 0.000e+00 (1 rows checked)  PASS
+pass  fused (1 64 1)  max_err 0.000e+00 (1 rows checked)  PASS
+pass  f1 (31 96 1)  max_err 2.592e-08 (1 rows checked)  PASS
+pass  f2 (31 96 1)  max_err 2.592e-08 (1 rows checked)  PASS
+pass  f2s (31 96 1)  max_err 2.592e-08 (1 rows checked)  PASS
+pass  f3a (31 96 1)  max_err 6.551e-08 (1 rows checked)  PASS
+pass  f3b (31 96 1)  max_err 6.551e-08 (1 rows checked)  PASS
+pass  f3c (31 96 1)  max_err 6.551e-08 (1 rows checked)  PASS
+pass  fused (31 96 1)  max_err 2.592e-08 (1 rows checked)  PASS
+pass  f1 (32 32)  max_err 5.126e-08 (32 rows checked)  PASS
+pass  f2 (32 32)  max_err 5.126e-08 (32 rows checked)  PASS
+pass  f2s (32 32)  max_err 5.126e-08 (32 rows checked)  PASS
+pass  f3a (32 32)  max_err 8.997e-08 (32 rows checked)  PASS
+pass  f3b (32 32)  max_err 8.997e-08 (32 rows checked)  PASS
+pass  f3c (32 32)  max_err 8.997e-08 (32 rows checked)  PASS
+pass  fused (32 32)  max_err 5.126e-08 (32 rows checked)  PASS
+pass  f1 (100 128 5)  max_err 5.527e-08 (5 rows checked)  PASS
+pass  f2 (100 128 5)  max_err 5.527e-08 (5 rows checked)  PASS
+pass  f2s (100 128 5)  max_err 5.527e-08 (5 rows checked)  PASS
+pass  f3a (100 128 5)  max_err 6.066e-08 (5 rows checked)  PASS
+pass  f3b (100 128 5)  max_err 6.066e-08 (5 rows checked)  PASS
+skip  f3c (100 128 5)
+pass  fused (100 128 5)  max_err 5.527e-08 (5 rows checked)  PASS
+pass  f1 (257 32)  max_err 2.260e-08 (256 rows checked)  PASS
+pass  f2 (257 32)  max_err 2.110e-08 (256 rows checked)  PASS
+pass  f2s (257 32)  max_err 2.110e-08 (256 rows checked)  PASS
+pass  f3a (257 32)  max_err 6.754e-08 (256 rows checked)  PASS
+pass  f3b (257 32)  max_err 6.094e-08 (256 rows checked)  PASS
+pass  f3c (257 32)  max_err 6.094e-08 (256 rows checked)  PASS
+pass  fused (257 32)  max_err 6.094e-08 (256 rows checked)  PASS
+pass  f1 (513 100 3)  max_err 2.964e-08 (3 rows checked)  PASS
+pass  f2 (513 100 3)  max_err 2.068e-08 (3 rows checked)  PASS
+pass  f2s (513 100 3)  max_err 2.068e-08 (3 rows checked)  PASS
+skip  f3a (513 100 3)
+skip  f3b (513 100 3)
+skip  f3c (513 100 3)
+pass  fused (513 100 3)  max_err 2.068e-08 (3 rows checked)  PASS
+pass  f1 (300 300)  max_err 8.996e-08 (256 rows checked)  PASS
+pass  f2 (300 300)  max_err 8.996e-08 (256 rows checked)  PASS
+pass  f2s (300 300)  max_err 8.996e-08 (256 rows checked)  PASS
+skip  f3a (300 300)
+skip  f3b (300 300)
+skip  f3c (300 300)
+pass  fused (300 300)  max_err 8.996e-08 (256 rows checked)  PASS
+pass  f1 (1000 64)  max_err 3.202e-08 (256 rows checked)  PASS
+pass  f2 (1000 64)  max_err 1.715e-08 (256 rows checked)  PASS
+pass  f2s (1000 64)  max_err 1.715e-08 (256 rows checked)  PASS
+pass  f3a (1000 64)  max_err 8.929e-08 (256 rows checked)  PASS
+pass  f3b (1000 64)  max_err 8.929e-08 (256 rows checked)  PASS
+pass  f3c (1000 64)  max_err 8.929e-08 (256 rows checked)  PASS
+pass  fused (1000 64)  max_err 8.929e-08 (256 rows checked)  PASS
+pass  f1 (1001 64 7)  max_err 2.996e-08 (7 rows checked)  PASS
+pass  f2 (1001 64 7)  max_err 1.265e-08 (7 rows checked)  PASS
+pass  f2s (1001 64 7)  max_err 9.240e-09 (7 rows checked)  PASS
+pass  f3a (1001 64 7)  max_err 7.407e-08 (7 rows checked)  PASS
+pass  f3b (1001 64 7)  max_err 7.407e-08 (7 rows checked)  PASS
+pass  f3c (1001 64 7)  max_err 7.407e-08 (7 rows checked)  PASS
+pass  fused (1001 64 7)  max_err 9.240e-09 (7 rows checked)  PASS
+pass  f1 (4097 64 2)  max_err 1.655e-08 (2 rows checked)  PASS
+pass  f2 (4097 64 2)  max_err 4.833e-09 (2 rows checked)  PASS
+pass  f2s (4097 64 2)  max_err 5.821e-09 (2 rows checked)  PASS
+pass  f3a (4097 64 2)  max_err 3.021e-08 (2 rows checked)  PASS
+pass  f3b (4097 64 2)  max_err 3.021e-08 (2 rows checked)  PASS
+pass  f3c (4097 64 2)  max_err 3.021e-08 (2 rows checked)  PASS
+pass  fused (4097 64 2)  max_err 5.821e-09 (2 rows checked)  PASS
+pass  f1 (4096 64 129)  max_err 3.078e-08 (129 rows checked)  PASS
+pass  f2 (4096 64 129)  max_err 8.382e-09 (129 rows checked)  PASS
+pass  f2s (4096 64 129)  max_err 8.382e-09 (129 rows checked)  PASS
+pass  f3a (4096 64 129)  max_err 6.234e-08 (129 rows checked)  PASS
+pass  f3b (4096 64 129)  max_err 6.234e-08 (129 rows checked)  PASS
+pass  f3c (4096 64 129)  max_err 6.234e-08 (129 rows checked)  PASS
+pass  fused (4096 64 129)  max_err 6.234e-08 (129 rows checked)  PASS
+pass  f1 (2048 128)  max_err 6.398e-08 (256 rows checked)  PASS
+pass  f2 (2048 128)  max_err 1.548e-08 (256 rows checked)  PASS
+pass  f2s (2048 128)  max_err 1.548e-08 (256 rows checked)  PASS
+pass  f3a (2048 128)  max_err 1.068e-07 (256 rows checked)  PASS
+pass  f3b (2048 128)  max_err 1.068e-07 (256 rows checked)  PASS
+skip  f3c (2048 128)
+pass  fused (2048 128)  max_err 1.068e-07 (256 rows checked)  PASS
+pass  f1 (24992 64 1)  max_err 1.493e-08 (1 rows checked)  PASS
+pass  f2 (24992 64 1)  max_err 2.303e-09 (1 rows checked)  PASS
+pass  f2s (24992 64 1)  max_err 4.505e-09 (1 rows checked)  PASS
+pass  f3a (24992 64 1)  max_err 6.513e-08 (1 rows checked)  PASS
+pass  f3b (24992 64 1)  max_err 6.513e-08 (1 rows checked)  PASS
+pass  f3c (24992 64 1)  max_err 6.513e-08 (1 rows checked)  PASS
+pass  fused (24992 64 1)  max_err 4.505e-09 (1 rows checked)  PASS
+skip  f1 (25000 64 2)
+pass  f2 (25000 64 2)  max_err 4.225e-09 (2 rows checked)  PASS
+pass  f2s (25000 64 2)  max_err 1.990e-09 (2 rows checked)  PASS
+pass  f3a (25000 64 2)  max_err 3.782e-08 (2 rows checked)  PASS
+pass  f3b (25000 64 2)  max_err 3.782e-08 (2 rows checked)  PASS
+pass  f3c (25000 64 2)  max_err 3.782e-08 (2 rows checked)  PASS
+pass  fused (25000 64 2)  max_err 1.990e-09 (2 rows checked)  PASS
+skip  f1 (65536 64 1)
+pass  f2 (65536 64 1)  max_err 1.924e-09 (1 rows checked)  PASS
+pass  f2s (65536 64 1)  max_err 1.409e-09 (1 rows checked)  PASS
+pass  f3a (65536 64 1)  max_err 5.064e-08 (1 rows checked)  PASS
+pass  f3b (65536 64 1)  max_err 5.064e-08 (1 rows checked)  PASS
+pass  f3c (65536 64 1)  max_err 5.064e-08 (1 rows checked)  PASS
+pass  fused (65536 64 1)  max_err 1.409e-09 (1 rows checked)  PASS
+test summary: 99 pass, 0 fail, 13 skip
+## sweep
+csv,version,Nq,Nk,d,qk_ms,softmax_ms,pv_ms,total_ms,gflops,max_err,status
+mem,version,Nq,Nk,d,qkvo_mb,workspace_mb,device_used_mb,score_matrix_mb
+csv,v0,256,256,64,0.0819,0.0901,0.0850,0.2580,65.0,1.421e-07,PASS
+csv,v1,256,256,64,0.0174,0.0082,0.0133,0.0399,420.1,8.621e-08,PASS
+csv,v4m,256,256,64,0.0133,0.0082,0.0133,0.0358,468.1,8.621e-08,PASS
+csv,v6,256,256,64,0.0154,0.0113,0.0102,0.0430,390.1,8.621e-08,PASS
+mem_mb  qkvo 0.25  workspace 0.00  device_used 2.00  score_matrix 0.25
+mem,f1,256,256,64,0.25,0.00,2.00,0.25
+csv,f1,256,256,64,-,-,-,0.0560,299.4,3.387e-08,PASS
+mem_mb  qkvo 0.25  workspace 0.00  device_used 2.00  score_matrix 0.25
+mem,f2,256,256,64,0.25,0.00,2.00,0.25
+csv,f2,256,256,64,-,-,-,0.0543,309.1,3.387e-08,PASS
+mem_mb  qkvo 0.25  workspace 0.00  device_used 2.00  score_matrix 0.25
+mem,f2s,256,256,64,0.25,0.00,2.00,0.25
+csv,f2s,256,256,64,-,-,-,0.0553,303.4,3.387e-08,PASS
+mem_mb  qkvo 0.25  workspace 0.00  device_used 2.00  score_matrix 0.25
+mem,f3a,256,256,64,0.25,0.00,2.00,0.25
+csv,f3a,256,256,64,-,-,-,0.0285,587.8,9.975e-08,PASS
+mem_mb  qkvo 0.25  workspace 0.00  device_used 2.00  score_matrix 0.25
+mem,f3b,256,256,64,0.25,0.00,2.00,0.25
+csv,f3b,256,256,64,-,-,-,0.0304,551.3,9.975e-08,PASS
+mem_mb  qkvo 0.25  workspace 0.00  device_used 2.00  score_matrix 0.25
+mem,f3c,256,256,64,0.25,0.00,2.00,0.25
+csv,f3c,256,256,64,-,-,-,0.0399,420.4,9.975e-08,PASS
+mem_mb  qkvo 0.25  workspace 0.00  device_used 2.00  score_matrix 0.25
+mem,fused,256,256,64,0.25,0.00,2.00,0.25
+csv,fused,256,256,64,-,-,-,0.0307,546.1,9.975e-08,PASS
+csv,v0,512,512,64,0.3031,0.1772,0.3297,0.8110,82.7,1.063e-07,PASS
+csv,v1,512,512,64,0.0460,0.0133,0.0430,0.1024,655.4,9.974e-08,PASS
+csv,v4m,512,512,64,0.0133,0.0123,0.0225,0.0502,1337.5,9.974e-08,PASS
+csv,v6,512,512,64,0.0182,0.0123,0.0174,0.0582,1153.5,9.974e-08,PASS
+mem_mb  qkvo 0.50  workspace 0.00  device_used 2.00  score_matrix 1.00
+mem,f1,512,512,64,0.50,0.00,2.00,1.00
+csv,f1,512,512,64,-,-,-,0.1659,404.6,3.903e-08,PASS
+mem_mb  qkvo 0.50  workspace 0.00  device_used 2.00  score_matrix 1.00
+mem,f2,512,512,64,0.50,0.00,2.00,1.00
+csv,f2,512,512,64,-,-,-,0.1710,392.4,2.854e-08,PASS
+mem_mb  qkvo 0.50  workspace 0.00  device_used 2.00  score_matrix 1.00
+mem,f2s,512,512,64,0.50,0.00,2.00,1.00
+csv,f2s,512,512,64,-,-,-,0.1758,381.8,2.854e-08,PASS
+mem_mb  qkvo 0.50  workspace 0.00  device_used 2.00  score_matrix 1.00
+mem,f3a,512,512,64,0.50,0.00,2.00,1.00
+csv,f3a,512,512,64,-,-,-,0.0543,1236.5,1.254e-07,PASS
+mem_mb  qkvo 0.50  workspace 0.00  device_used 2.00  score_matrix 1.00
+mem,f3b,512,512,64,0.50,0.00,2.00,1.00
+csv,f3b,512,512,64,-,-,-,0.0539,1244.6,1.254e-07,PASS
+mem_mb  qkvo 0.50  workspace 0.00  device_used 2.00  score_matrix 1.00
+mem,f3c,512,512,64,0.50,0.00,2.00,1.00
+csv,f3c,512,512,64,-,-,-,0.0714,940.4,1.254e-07,PASS
+mem_mb  qkvo 0.50  workspace 0.00  device_used 2.00  score_matrix 1.00
+mem,fused,512,512,64,0.50,0.00,2.00,1.00
+csv,fused,512,512,64,-,-,-,0.0553,1213.6,1.254e-07,PASS
+csv,v0,1024,1024,64,1.1889,0.3512,1.1950,2.7361,98.1,1.106e-07,PASS
+csv,v1,1024,1024,64,0.1536,0.0256,0.1546,0.3348,801.7,8.261e-08,PASS
+csv,v4m,1024,1024,64,0.0297,0.0215,0.0553,0.1085,2473.1,8.261e-08,PASS
+csv,v6,1024,1024,64,0.0328,0.0225,0.0481,0.1034,2595.5,8.261e-08,PASS
+mem_mb  qkvo 1.00  workspace 0.00  device_used 2.00  score_matrix 4.00
+mem,f1,1024,1024,64,1.00,0.00,2.00,4.00
+csv,f1,1024,1024,64,-,-,-,0.5856,458.4,3.030e-08,PASS
+mem_mb  qkvo 1.00  workspace 0.00  device_used 2.00  score_matrix 4.00
+mem,f2,1024,1024,64,1.00,0.00,2.00,4.00
+csv,f2,1024,1024,64,-,-,-,0.6131,437.9,1.472e-08,PASS
+mem_mb  qkvo 1.00  workspace 0.00  device_used 2.00  score_matrix 4.00
+mem,f2s,1024,1024,64,1.00,0.00,2.00,4.00
+csv,f2s,1024,1024,64,-,-,-,0.6134,437.6,1.472e-08,PASS
+mem_mb  qkvo 1.00  workspace 0.00  device_used 2.00  score_matrix 4.00
+mem,f3a,1024,1024,64,1.00,0.00,2.00,4.00
+csv,f3a,1024,1024,64,-,-,-,0.1403,1913.5,9.116e-08,PASS
+mem_mb  qkvo 1.00  workspace 0.00  device_used 2.00  score_matrix 4.00
+mem,f3b,1024,1024,64,1.00,0.00,2.00,4.00
+csv,f3b,1024,1024,64,-,-,-,0.1044,2570.0,9.116e-08,PASS
+mem_mb  qkvo 1.00  workspace 0.00  device_used 2.00  score_matrix 4.00
+mem,f3c,1024,1024,64,1.00,0.00,2.00,4.00
+csv,f3c,1024,1024,64,-,-,-,0.1412,1900.5,9.116e-08,PASS
+mem_mb  qkvo 1.00  workspace 0.00  device_used 2.00  score_matrix 4.00
+mem,fused,1024,1024,64,1.00,0.00,2.00,4.00
+csv,fused,1024,1024,64,-,-,-,0.1087,2470.1,9.116e-08,PASS
+csv,v0,2048,2048,64,4.7349,1.0025,4.7493,10.4970,102.3,1.106e-07,PASS
+csv,v1,2048,2048,64,0.6031,0.0666,0.6134,1.2841,836.2,9.153e-08,PASS
+csv,v4m,2048,2048,64,0.1012,0.0543,0.1516,0.3080,3486.2,9.153e-08,PASS
+csv,v6,2048,2048,64,0.1024,0.0543,0.1464,0.3041,3530.6,9.153e-08,PASS
+mem_mb  qkvo 2.00  workspace 0.00  device_used 2.00  score_matrix 16.00
+mem,f1,2048,2048,64,2.00,0.00,2.00,16.00
+csv,f1,2048,2048,64,-,-,-,2.2671,473.6,2.963e-08,PASS
+mem_mb  qkvo 2.00  workspace 0.00  device_used 2.00  score_matrix 16.00
+mem,f2,2048,2048,64,2.00,0.00,2.00,16.00
+csv,f2,2048,2048,64,-,-,-,2.3789,451.4,1.066e-08,PASS
+mem_mb  qkvo 2.00  workspace 0.00  device_used 2.00  score_matrix 16.00
+mem,f2s,2048,2048,64,2.00,0.00,2.00,16.00
+csv,f2s,2048,2048,64,-,-,-,2.3808,451.0,1.066e-08,PASS
+mem_mb  qkvo 2.00  workspace 0.00  device_used 2.00  score_matrix 16.00
+mem,f3a,2048,2048,64,2.00,0.00,2.00,16.00
+csv,f3a,2048,2048,64,-,-,-,0.4157,2582.7,8.721e-08,PASS
+mem_mb  qkvo 2.00  workspace 0.00  device_used 2.00  score_matrix 16.00
+mem,f3b,2048,2048,64,2.00,0.00,2.00,16.00
+csv,f3b,2048,2048,64,-,-,-,0.3233,3321.2,8.721e-08,PASS
+mem_mb  qkvo 2.00  workspace 0.00  device_used 2.00  score_matrix 16.00
+mem,f3c,2048,2048,64,2.00,0.00,2.00,16.00
+csv,f3c,2048,2048,64,-,-,-,0.2703,3971.9,8.721e-08,PASS
+mem_mb  qkvo 2.00  workspace 0.00  device_used 2.00  score_matrix 16.00
+mem,fused,2048,2048,64,2.00,0.00,2.00,16.00
+csv,fused,2048,2048,64,-,-,-,0.3225,3329.5,8.721e-08,PASS
+csv,v0,4096,4096,64,19.0013,3.4816,18.4852,40.9846,104.8,1.214e-07,PASS
+csv,v1,4096,4096,64,2.5119,0.5499,2.5037,5.5654,771.7,7.052e-08,PASS
+csv,v4m,4096,4096,64,0.3779,0.5622,0.6513,1.5985,2686.9,7.142e-08,PASS
+csv,v6,4096,4096,64,0.3881,0.5601,0.5980,1.5514,2768.5,7.142e-08,PASS
+mem_mb  qkvo 4.00  workspace 0.00  device_used 4.00  score_matrix 64.00
+mem,f1,4096,4096,64,4.00,0.00,4.00,64.00
+csv,f1,4096,4096,64,-,-,-,9.7268,441.6,3.956e-08,PASS
+mem_mb  qkvo 4.00  workspace 0.00  device_used 4.00  score_matrix 64.00
+mem,f2,4096,4096,64,4.00,0.00,4.00,64.00
+csv,f2,4096,4096,64,-,-,-,9.3726,458.2,9.322e-09,PASS
+mem_mb  qkvo 4.00  workspace 0.00  device_used 4.00  score_matrix 64.00
+mem,f2s,4096,4096,64,4.00,0.00,4.00,64.00
+csv,f2s,4096,4096,64,-,-,-,9.3686,458.4,9.322e-09,PASS
+mem_mb  qkvo 4.00  workspace 0.00  device_used 4.00  score_matrix 64.00
+mem,f3a,4096,4096,64,4.00,0.00,4.00,64.00
+csv,f3a,4096,4096,64,-,-,-,1.6589,2589.1,1.115e-07,PASS
+mem_mb  qkvo 4.00  workspace 0.00  device_used 4.00  score_matrix 64.00
+mem,f3b,4096,4096,64,4.00,0.00,4.00,64.00
+csv,f3b,4096,4096,64,-,-,-,1.0534,4077.2,1.115e-07,PASS
+mem_mb  qkvo 4.00  workspace 0.00  device_used 4.00  score_matrix 64.00
+mem,f3c,4096,4096,64,4.00,0.00,4.00,64.00
+csv,f3c,4096,4096,64,-,-,-,1.0565,4065.2,1.115e-07,PASS
+mem_mb  qkvo 4.00  workspace 0.00  device_used 4.00  score_matrix 64.00
+mem,fused,4096,4096,64,4.00,0.00,4.00,64.00
+csv,fused,4096,4096,64,-,-,-,1.0598,4052.5,1.115e-07,PASS
+csv,v0,8192,8192,64,76.0474,13.5987,73.6184,163.4160,105.1,1.014e-07,PASS
+csv,v1,8192,8192,64,10.0832,2.2589,9.9881,22.4430,765.5,7.880e-08,PASS
+csv,v4m,8192,8192,64,1.5227,2.2989,2.2671,6.1317,2801.8,7.880e-08,PASS
+csv,v6,8192,8192,64,1.5213,2.2897,2.1996,6.0396,2844.6,7.880e-08,PASS
+mem_mb  qkvo 8.00  workspace 0.00  device_used 8.00  score_matrix 256.00
+mem,f1,8192,8192,64,8.00,0.00,8.00,256.00
+csv,f1,8192,8192,64,-,-,-,57.8447,297.0,3.697e-08,PASS
+mem_mb  qkvo 8.00  workspace 0.00  device_used 8.00  score_matrix 256.00
+mem,f2,8192,8192,64,8.00,0.00,8.00,256.00
+csv,f2,8192,8192,64,-,-,-,37.2162,461.6,7.090e-09,PASS
+mem_mb  qkvo 8.00  workspace 0.00  device_used 8.00  score_matrix 256.00
+mem,f2s,8192,8192,64,8.00,0.00,8.00,256.00
+csv,f2s,8192,8192,64,-,-,-,37.2152,461.6,7.090e-09,PASS
+mem_mb  qkvo 8.00  workspace 0.00  device_used 8.00  score_matrix 256.00
+mem,f3a,8192,8192,64,8.00,0.00,8.00,256.00
+csv,f3a,8192,8192,64,-,-,-,6.1460,2795.3,8.226e-08,PASS
+mem_mb  qkvo 8.00  workspace 0.00  device_used 8.00  score_matrix 256.00
+mem,f3b,8192,8192,64,8.00,0.00,8.00,256.00
+csv,f3b,8192,8192,64,-,-,-,4.3254,3971.9,8.226e-08,PASS
+mem_mb  qkvo 8.00  workspace 0.00  device_used 8.00  score_matrix 256.00
+mem,f3c,8192,8192,64,8.00,0.00,8.00,256.00
+csv,f3c,8192,8192,64,-,-,-,3.3331,5154.3,8.226e-08,PASS
+mem_mb  qkvo 8.00  workspace 0.00  device_used 8.00  score_matrix 256.00
+mem,fused,8192,8192,64,8.00,0.00,8.00,256.00
+csv,fused,8192,8192,64,-,-,-,4.1298,4160.0,8.226e-08,PASS
+csv,v0,1,1024,64,0.0133,0.0666,0.0256,0.1124,2.3,5.270e-08,PASS
+csv,v1,1,1024,64,0.0565,0.0367,0.0399,0.1413,1.9,3.857e-08,PASS
+csv,v4m,1,1024,64,0.0183,0.0226,0.0461,0.1137,2.3,3.857e-08,PASS
+csv,v6,1,1024,64,0.0399,0.0061,0.0298,0.0769,3.4,3.857e-08,PASS
+mem_mb  qkvo 0.50  workspace 0.00  device_used 2.00  score_matrix 0.00
+mem,f1,1,1024,64,0.50,0.00,2.00,0.00
+csv,f1,1,1024,64,-,-,-,0.0448,5.9,1.458e-08,PASS
+mem_mb  qkvo 0.50  workspace 0.00  device_used 2.00  score_matrix 0.00
+mem,f2,1,1024,64,0.50,0.00,2.00,0.00
+csv,f2,1,1024,64,-,-,-,0.0499,5.3,9.191e-09,PASS
+mem_mb  qkvo 0.50  workspace 0.00  device_used 2.00  score_matrix 0.00
+mem,f2s,1,1024,64,0.50,0.00,2.00,0.00
+csv,f2s,1,1024,64,-,-,-,0.0327,8.0,6.906e-09,PASS
+mem_mb  qkvo 0.50  workspace 0.00  device_used 2.00  score_matrix 0.00
+mem,f3a,1,1024,64,0.50,0.00,2.00,0.00
+csv,f3a,1,1024,64,-,-,-,0.0942,2.8,3.927e-08,PASS
+mem_mb  qkvo 0.50  workspace 0.00  device_used 2.00  score_matrix 0.00
+mem,f3b,1,1024,64,0.50,0.00,2.00,0.00
+csv,f3b,1,1024,64,-,-,-,0.1021,2.6,3.927e-08,PASS
+mem_mb  qkvo 0.50  workspace 0.00  device_used 2.00  score_matrix 0.00
+mem,f3c,1,1024,64,0.50,0.00,2.00,0.00
+csv,f3c,1,1024,64,-,-,-,0.1360,1.9,3.927e-08,PASS
+mem_mb  qkvo 0.50  workspace 0.00  device_used 2.00  score_matrix 0.00
+mem,fused,1,1024,64,0.50,0.00,2.00,0.00
+csv,fused,1,1024,64,-,-,-,0.0183,14.3,6.906e-09,PASS
+csv,v0,1,4096,64,0.0256,0.2355,0.0952,0.3574,2.9,3.223e-08,PASS
+csv,v1,1,4096,64,0.0192,0.0123,0.0796,0.1410,7.4,2.322e-08,PASS
+csv,v4m,1,4096,64,0.0215,0.0082,0.1474,0.1792,5.9,2.322e-08,PASS
+csv,v6,1,4096,64,0.0202,0.0051,0.1046,0.1312,8.0,2.322e-08,PASS
+mem_mb  qkvo 2.00  workspace 0.00  device_used 4.00  score_matrix 0.02
+mem,f1,1,4096,64,2.00,0.00,4.00,0.02
+csv,f1,1,4096,64,-,-,-,0.1587,6.6,1.463e-08,PASS
+mem_mb  qkvo 2.00  workspace 0.00  device_used 4.00  score_matrix 0.02
+mem,f2,1,4096,64,2.00,0.00,4.00,0.02
+csv,f2,1,4096,64,-,-,-,0.1700,6.2,5.411e-09,PASS
+mem_mb  qkvo 2.00  workspace 0.00  device_used 4.00  score_matrix 0.02
+mem,f2s,1,4096,64,2.00,0.00,4.00,0.02
+csv,f2s,1,4096,64,-,-,-,0.0215,48.8,4.673e-09,PASS
+mem_mb  qkvo 2.00  workspace 0.00  device_used 4.00  score_matrix 0.02
+mem,f3a,1,4096,64,2.00,0.00,4.00,0.02
+csv,f3a,1,4096,64,-,-,-,0.3451,3.0,3.130e-08,PASS
+mem_mb  qkvo 2.00  workspace 0.00  device_used 4.00  score_matrix 0.02
+mem,f3b,1,4096,64,2.00,0.00,4.00,0.02
+csv,f3b,1,4096,64,-,-,-,0.3891,2.7,3.130e-08,PASS
+mem_mb  qkvo 2.00  workspace 0.00  device_used 4.00  score_matrix 0.02
+mem,f3c,1,4096,64,2.00,0.00,4.00,0.02
+csv,f3c,1,4096,64,-,-,-,0.5271,2.0,3.130e-08,PASS
+mem_mb  qkvo 2.00  workspace 0.00  device_used 4.00  score_matrix 0.02
+mem,fused,1,4096,64,2.00,0.00,4.00,0.02
+csv,fused,1,4096,64,-,-,-,0.0205,51.2,4.673e-09,PASS
+csv,v0,1,16384,64,0.0785,0.9329,0.3717,1.3834,3.0,4.838e-08,PASS
+csv,v1,1,16384,64,0.0336,0.0154,0.2900,0.3401,12.3,4.745e-08,PASS
+csv,v4m,1,16384,64,0.0447,0.0072,0.5581,0.6120,6.9,4.745e-08,PASS
+csv,v6,1,16384,64,0.0461,0.0082,0.4096,0.4639,9.0,4.745e-08,PASS
+mem_mb  qkvo 8.00  workspace 0.00  device_used 10.00  score_matrix 0.06
+mem,f1,1,16384,64,8.00,0.00,10.00,0.06
+csv,f1,1,16384,64,-,-,-,0.6192,6.8,1.431e-08,PASS
+mem_mb  qkvo 8.00  workspace 0.00  device_used 10.00  score_matrix 0.06
+mem,f2,1,16384,64,8.00,0.00,10.00,0.06
+csv,f2,1,16384,64,-,-,-,0.6605,6.4,3.532e-09,PASS
+mem_mb  qkvo 8.00  workspace 0.01  device_used 10.00  score_matrix 0.06
+mem,f2s,1,16384,64,8.00,0.01,10.00,0.06
+csv,f2s,1,16384,64,-,-,-,0.0348,120.5,3.134e-09,PASS
+mem_mb  qkvo 8.00  workspace 0.00  device_used 10.00  score_matrix 0.06
+mem,f3a,1,16384,64,8.00,0.00,10.00,0.06
+csv,f3a,1,16384,64,-,-,-,1.3691,3.1,4.411e-08,PASS
+mem_mb  qkvo 8.00  workspace 0.00  device_used 10.00  score_matrix 0.06
+mem,f3b,1,16384,64,8.00,0.00,10.00,0.06
+csv,f3b,1,16384,64,-,-,-,1.5398,2.7,4.411e-08,PASS
+mem_mb  qkvo 8.00  workspace 0.00  device_used 10.00  score_matrix 0.06
+mem,f3c,1,16384,64,8.00,0.00,10.00,0.06
+csv,f3c,1,16384,64,-,-,-,2.0879,2.0,4.411e-08,PASS
+mem_mb  qkvo 8.00  workspace 0.01  device_used 10.00  score_matrix 0.06
+mem,fused,1,16384,64,8.00,0.01,10.00,0.06
+csv,fused,1,16384,64,-,-,-,0.0347,121.0,3.134e-09,PASS
+csv,v0,1,65536,64,0.2918,5.1825,1.6712,7.1465,2.3,3.426e-08,PASS
+csv,v1,1,65536,64,0.1475,0.0983,2.6061,2.8538,5.9,3.096e-08,PASS
+csv,v4m,1,65536,64,0.1536,0.0317,2.3112,2.4975,6.7,3.096e-08,PASS
+csv,v6,1,65536,64,0.1546,0.0317,1.6701,1.8575,9.0,3.096e-08,PASS
+mem_mb  qkvo 32.00  workspace 0.00  device_used 34.00  score_matrix 0.25
+mem,f2,1,65536,64,32.00,0.00,34.00,0.25
+csv,f2,1,65536,64,-,-,-,2.6426,6.3,1.924e-09,PASS
+mem_mb  qkvo 32.00  workspace 0.01  device_used 34.00  score_matrix 0.25
+mem,f2s,1,65536,64,32.00,0.01,34.00,0.25
+csv,f2s,1,65536,64,-,-,-,0.0840,199.8,1.409e-09,PASS
+mem_mb  qkvo 32.00  workspace 0.00  device_used 34.00  score_matrix 0.25
+mem,f3a,1,65536,64,32.00,0.00,34.00,0.25
+csv,f3a,1,65536,64,-,-,-,5.4796,3.1,5.064e-08,PASS
+mem_mb  qkvo 32.00  workspace 0.00  device_used 34.00  score_matrix 0.25
+mem,f3b,1,65536,64,32.00,0.00,34.00,0.25
+csv,f3b,1,65536,64,-,-,-,6.1450,2.7,5.064e-08,PASS
+mem_mb  qkvo 32.00  workspace 0.00  device_used 34.00  score_matrix 0.25
+mem,f3c,1,65536,64,32.00,0.00,34.00,0.25
+csv,f3c,1,65536,64,-,-,-,8.3579,2.0,5.064e-08,PASS
+mem_mb  qkvo 32.00  workspace 0.01  device_used 34.00  score_matrix 0.25
+mem,fused,1,65536,64,32.00,0.01,34.00,0.25
+csv,fused,1,65536,64,-,-,-,0.0963,174.3,1.409e-09,PASS
+csv,v0,256,256,128,0.1564,0.0901,0.1669,0.4137,81.1,1.147e-07,PASS
+csv,v1,256,256,128,0.0286,0.0082,0.0246,0.0614,546.4,9.115e-08,PASS
+csv,v4m,256,256,128,0.0195,0.0082,0.0131,0.0420,799.2,8.615e-08,PASS
+csv,v6,256,256,128,0.0215,0.0072,0.0102,0.0428,783.7,8.615e-08,PASS
+mem_mb  qkvo 0.50  workspace 0.00  device_used 2.00  score_matrix 0.25
+mem,f1,256,256,128,0.50,0.00,2.00,0.25
+csv,f1,256,256,128,-,-,-,0.1014,331.0,4.695e-08,PASS
+mem_mb  qkvo 0.50  workspace 0.00  device_used 2.00  score_matrix 0.25
+mem,f2,256,256,128,0.50,0.00,2.00,0.25
+csv,f2,256,256,128,-,-,-,0.1014,331.0,4.695e-08,PASS
+mem_mb  qkvo 0.50  workspace 0.00  device_used 2.00  score_matrix 0.25
+mem,f2s,256,256,128,0.50,0.00,2.00,0.25
+csv,f2s,256,256,128,-,-,-,0.1014,331.0,4.695e-08,PASS
+mem_mb  qkvo 0.50  workspace 0.00  device_used 2.00  score_matrix 0.25
+mem,f3a,256,256,128,0.50,0.00,2.00,0.25
+csv,f3a,256,256,128,-,-,-,0.0438,765.4,9.548e-08,PASS
+mem_mb  qkvo 0.50  workspace 0.00  device_used 2.00  score_matrix 0.25
+mem,f3b,256,256,128,0.50,0.00,2.00,0.25
+csv,f3b,256,256,128,-,-,-,0.0543,618.3,9.548e-08,PASS
+mem_mb  qkvo 0.50  workspace 0.00  device_used 2.00  score_matrix 0.25
+mem,fused,256,256,128,0.50,0.00,2.00,0.25
+csv,fused,256,256,128,-,-,-,0.0540,621.6,9.548e-08,PASS
+csv,v0,512,512,128,0.5919,0.1772,0.6001,1.3702,98.0,1.203e-07,PASS
+csv,v1,512,512,128,0.0799,0.0133,0.0780,0.1729,776.3,1.128e-07,PASS
+csv,v4m,512,512,128,0.0225,0.0123,0.0297,0.0676,1985.9,1.128e-07,PASS
+csv,v6,512,512,128,0.0225,0.0123,0.0256,0.0604,2221.6,1.128e-07,PASS
+mem_mb  qkvo 1.00  workspace 0.00  device_used 2.00  score_matrix 1.00
+mem,f1,512,512,128,1.00,0.00,2.00,1.00
+csv,f1,512,512,128,-,-,-,0.3195,420.1,5.379e-08,PASS
+mem_mb  qkvo 1.00  workspace 0.00  device_used 2.00  score_matrix 1.00
+mem,f2,512,512,128,1.00,0.00,2.00,1.00
+csv,f2,512,512,128,-,-,-,0.3277,409.6,3.688e-08,PASS
+mem_mb  qkvo 1.00  workspace 0.00  device_used 2.00  score_matrix 1.00
+mem,f2s,512,512,128,1.00,0.00,2.00,1.00
+csv,f2s,512,512,128,-,-,-,0.3318,404.5,3.688e-08,PASS
+mem_mb  qkvo 1.00  workspace 0.00  device_used 2.00  score_matrix 1.00
+mem,f3a,512,512,128,1.00,0.00,2.00,1.00
+csv,f3a,512,512,128,-,-,-,0.0809,1659.1,9.575e-08,PASS
+mem_mb  qkvo 1.00  workspace 0.00  device_used 2.00  score_matrix 1.00
+mem,f3b,512,512,128,1.00,0.00,2.00,1.00
+csv,f3b,512,512,128,-,-,-,0.0952,1409.4,9.575e-08,PASS
+mem_mb  qkvo 1.00  workspace 0.00  device_used 2.00  score_matrix 1.00
+mem,fused,512,512,128,1.00,0.00,2.00,1.00
+csv,fused,512,512,128,-,-,-,0.0951,1410.8,9.575e-08,PASS
+csv,v0,1024,1024,128,2.3357,0.3512,2.3798,5.0698,105.9,1.430e-07,PASS
+csv,v1,1024,1024,128,0.2967,0.0256,0.3011,0.6245,859.6,9.445e-08,PASS
+csv,v4m,1024,1024,128,0.0492,0.0225,0.0727,0.1450,3701.9,8.700e-08,PASS
+csv,v6,1024,1024,128,0.0492,0.0225,0.0707,0.1432,3749.9,8.700e-08,PASS
+mem_mb  qkvo 2.00  workspace 0.00  device_used 2.00  score_matrix 4.00
+mem,f1,1024,1024,128,2.00,0.00,2.00,4.00
+csv,f1,1024,1024,128,-,-,-,1.1500,466.9,5.628e-08,PASS
+mem_mb  qkvo 2.00  workspace 0.00  device_used 2.00  score_matrix 4.00
+mem,f2,1024,1024,128,2.00,0.00,2.00,4.00
+csv,f2,1024,1024,128,-,-,-,1.1766,456.3,2.008e-08,PASS
+mem_mb  qkvo 2.00  workspace 0.00  device_used 2.00  score_matrix 4.00
+mem,f2s,1024,1024,128,2.00,0.00,2.00,4.00
+csv,f2s,1024,1024,128,-,-,-,1.1735,457.5,2.008e-08,PASS
+mem_mb  qkvo 2.00  workspace 0.00  device_used 2.00  score_matrix 4.00
+mem,f3a,1024,1024,128,2.00,0.00,2.00,4.00
+csv,f3a,1024,1024,128,-,-,-,0.2980,1801.7,8.575e-08,PASS
+mem_mb  qkvo 2.00  workspace 0.00  device_used 2.00  score_matrix 4.00
+mem,f3b,1024,1024,128,2.00,0.00,2.00,4.00
+csv,f3b,1024,1024,128,-,-,-,0.1841,2916.3,8.575e-08,PASS
+mem_mb  qkvo 2.00  workspace 0.00  device_used 2.00  score_matrix 4.00
+mem,fused,1024,1024,128,2.00,0.00,2.00,4.00
+csv,fused,1024,1024,128,-,-,-,0.1861,2884.7,8.575e-08,PASS
+csv,v0,2048,2048,128,9.3706,1.0045,9.3542,19.7325,108.8,1.386e-07,PASS
+csv,v1,2048,2048,128,1.1906,0.0666,1.1868,2.4439,878.7,1.001e-07,PASS
+csv,v4m,2048,2048,128,0.1782,0.0543,0.2920,0.5263,4080.1,1.001e-07,PASS
+csv,v6,2048,2048,128,0.1782,0.0553,0.2857,0.5212,4120.6,1.001e-07,PASS
+mem_mb  qkvo 4.00  workspace 0.00  device_used 4.00  score_matrix 16.00
+mem,f1,2048,2048,128,4.00,0.00,4.00,16.00
+csv,f1,2048,2048,128,-,-,-,4.5169,475.4,6.398e-08,PASS
+mem_mb  qkvo 4.00  workspace 0.00  device_used 4.00  score_matrix 16.00
+mem,f2,2048,2048,128,4.00,0.00,4.00,16.00
+csv,f2,2048,2048,128,-,-,-,4.5660,470.3,1.548e-08,PASS
+mem_mb  qkvo 4.00  workspace 0.00  device_used 4.00  score_matrix 16.00
+mem,f2s,2048,2048,128,4.00,0.00,4.00,16.00
+csv,f2s,2048,2048,128,-,-,-,4.5619,470.7,1.548e-08,PASS
+mem_mb  qkvo 4.00  workspace 0.00  device_used 4.00  score_matrix 16.00
+mem,f3a,2048,2048,128,4.00,0.00,4.00,16.00
+csv,f3a,2048,2048,128,-,-,-,0.8888,2416.1,1.068e-07,PASS
+mem_mb  qkvo 4.00  workspace 0.00  device_used 4.00  score_matrix 16.00
+mem,f3b,2048,2048,128,4.00,0.00,4.00,16.00
+csv,f3b,2048,2048,128,-,-,-,0.7158,3000.2,1.068e-07,PASS
+mem_mb  qkvo 4.00  workspace 0.00  device_used 4.00  score_matrix 16.00
+mem,fused,2048,2048,128,4.00,0.00,4.00,16.00
+csv,fused,2048,2048,128,-,-,-,0.7127,3013.1,1.068e-07,PASS
+csv,v0,4096,4096,128,37.4876,3.4775,36.8087,77.8066,110.4,1.052e-07,PASS
+csv,v1,4096,4096,128,4.8915,0.5437,4.9060,10.3752,827.9,8.381e-08,PASS
+csv,v4m,4096,4096,128,0.6973,0.5632,1.0824,2.3603,3639.3,8.381e-08,PASS
+csv,v6,4096,4096,128,0.6963,0.5601,1.0711,2.3388,3672.8,8.381e-08,PASS
+mem_mb  qkvo 8.00  workspace 0.00  device_used 8.00  score_matrix 64.00
+mem,f1,4096,4096,128,8.00,0.00,8.00,64.00
+csv,f1,4096,4096,128,-,-,-,19.5912,438.5,5.696e-08,PASS
+mem_mb  qkvo 8.00  workspace 0.00  device_used 8.00  score_matrix 64.00
+mem,f2,4096,4096,128,8.00,0.00,8.00,64.00
+csv,f2,4096,4096,128,-,-,-,17.9722,478.0,1.081e-08,PASS
+mem_mb  qkvo 8.00  workspace 0.00  device_used 8.00  score_matrix 64.00
+mem,f2s,4096,4096,128,8.00,0.00,8.00,64.00
+csv,f2s,4096,4096,128,-,-,-,17.9801,477.7,1.081e-08,PASS
+mem_mb  qkvo 8.00  workspace 0.00  device_used 8.00  score_matrix 64.00
+mem,f3a,4096,4096,128,8.00,0.00,8.00,64.00
+csv,f3a,4096,4096,128,-,-,-,3.5082,2448.5,7.668e-08,PASS
+mem_mb  qkvo 8.00  workspace 0.00  device_used 8.00  score_matrix 64.00
+mem,f3b,4096,4096,128,8.00,0.00,8.00,64.00
+csv,f3b,4096,4096,128,-,-,-,2.1892,3923.7,8.160e-08,PASS
+mem_mb  qkvo 8.00  workspace 0.00  device_used 8.00  score_matrix 64.00
+mem,fused,4096,4096,128,8.00,0.00,8.00,64.00
+csv,fused,4096,4096,128,-,-,-,2.1924,3918.1,8.160e-08,PASS
+csv,v0,8192,8192,128,150.0618,13.7441,147.0044,310.9663,110.5,1.374e-07,PASS
+csv,v1,8192,8192,128,19.5820,2.2600,19.5113,41.5099,827.7,9.230e-08,PASS
+csv,v4m,8192,8192,128,2.7740,2.3316,4.3059,9.4628,3631.0,9.607e-08,PASS
+csv,v6,8192,8192,128,2.7771,2.3040,4.3039,9.4147,3649.6,9.607e-08,PASS
+mem_mb  qkvo 16.00  workspace 0.00  device_used 16.00  score_matrix 256.00
+mem,f1,8192,8192,128,16.00,0.00,16.00,256.00
+csv,f1,8192,8192,128,-,-,-,116.1451,295.8,5.004e-08,PASS
+mem_mb  qkvo 16.00  workspace 0.00  device_used 16.00  score_matrix 256.00
+mem,f2,8192,8192,128,16.00,0.00,16.00,256.00
+csv,f2,8192,8192,128,-,-,-,71.4250,481.1,8.712e-09,PASS
+mem_mb  qkvo 16.00  workspace 0.00  device_used 16.00  score_matrix 256.00
+mem,f2s,8192,8192,128,16.00,0.00,16.00,256.00
+csv,f2s,8192,8192,128,-,-,-,71.4045,481.2,8.712e-09,PASS
+mem_mb  qkvo 16.00  workspace 0.00  device_used 16.00  score_matrix 256.00
+mem,f3a,8192,8192,128,16.00,0.00,16.00,256.00
+csv,f3a,8192,8192,128,-,-,-,13.0939,2624.1,8.619e-08,PASS
+mem_mb  qkvo 16.00  workspace 0.00  device_used 16.00  score_matrix 256.00
+mem,f3b,8192,8192,128,16.00,0.00,16.00,256.00
+csv,f3b,8192,8192,128,-,-,-,8.7736,3916.3,8.259e-08,PASS
+mem_mb  qkvo 16.00  workspace 0.00  device_used 16.00  score_matrix 256.00
+mem,fused,8192,8192,128,16.00,0.00,16.00,256.00
+csv,fused,8192,8192,128,-,-,-,8.7706,3917.6,8.259e-08,PASS
+csv,v0,1,1024,128,0.0162,0.0614,0.0256,0.1044,5.0,7.032e-08,PASS
+csv,v1,1,1024,128,0.0244,0.0147,0.0276,0.0891,5.9,5.401e-08,PASS
+csv,v4m,1,1024,128,0.0369,0.0369,0.0553,0.1649,3.2,5.401e-08,PASS
+csv,v6,1,1024,128,0.0441,0.0315,0.0471,0.1227,4.3,5.401e-08,PASS
+mem_mb  qkvo 1.00  workspace 0.00  device_used 2.00  score_matrix 0.00
+mem,f1,1,1024,128,1.00,0.00,2.00,0.00
+csv,f1,1,1024,128,-,-,-,0.0850,6.2,3.335e-08,PASS
+mem_mb  qkvo 1.00  workspace 0.00  device_used 2.00  score_matrix 0.00
+mem,f2,1,1024,128,1.00,0.00,2.00,0.00
+csv,f2,1,1024,128,-,-,-,0.0850,6.2,1.971e-08,PASS
+mem_mb  qkvo 1.00  workspace 0.00  device_used 2.00  score_matrix 0.00
+mem,f2s,1,1024,128,1.00,0.00,2.00,0.00
+csv,f2s,1,1024,128,-,-,-,0.0276,19.0,1.491e-08,PASS
+mem_mb  qkvo 1.00  workspace 0.00  device_used 2.00  score_matrix 0.00
+mem,f3a,1,1024,128,1.00,0.00,2.00,0.00
+csv,f3a,1,1024,128,-,-,-,0.1524,3.4,2.805e-08,PASS
+mem_mb  qkvo 1.00  workspace 0.00  device_used 2.00  score_matrix 0.00
+mem,f3b,1,1024,128,1.00,0.00,2.00,0.00
+csv,f3b,1,1024,128,-,-,-,0.1954,2.7,2.805e-08,PASS
+mem_mb  qkvo 1.00  workspace 0.00  device_used 2.00  score_matrix 0.00
+mem,fused,1,1024,128,1.00,0.00,2.00,0.00
+csv,fused,1,1024,128,-,-,-,0.0317,16.5,1.491e-08,PASS
+csv,v0,1,4096,128,0.0420,0.2355,0.0952,0.3738,5.6,6.941e-08,PASS
+csv,v1,1,4096,128,0.0211,0.0072,0.0748,0.1044,20.1,6.333e-08,PASS
+csv,v4m,1,4096,128,0.0317,0.0051,0.1423,0.1802,11.6,6.333e-08,PASS
+csv,v6,1,4096,128,0.0338,0.0051,0.1065,0.1493,14.0,6.333e-08,PASS
+mem_mb  qkvo 4.00  workspace 0.00  device_used 6.00  score_matrix 0.02
+mem,f1,1,4096,128,4.00,0.00,6.00,0.02
+csv,f1,1,4096,128,-,-,-,0.3121,6.7,2.685e-08,PASS
+mem_mb  qkvo 4.00  workspace 0.00  device_used 6.00  score_matrix 0.02
+mem,f2,1,4096,128,4.00,0.00,6.00,0.02
+csv,f2,1,4096,128,-,-,-,0.3236,6.5,1.110e-08,PASS
+mem_mb  qkvo 4.00  workspace 0.01  device_used 6.00  score_matrix 0.02
+mem,f2s,1,4096,128,4.00,0.01,6.00,0.02
+csv,f2s,1,4096,128,-,-,-,0.0294,71.2,4.872e-09,PASS
+mem_mb  qkvo 4.00  workspace 0.00  device_used 6.00  score_matrix 0.02
+mem,f3a,1,4096,128,4.00,0.00,6.00,0.02
+csv,f3a,1,4096,128,-,-,-,0.5847,3.6,6.333e-08,PASS
+mem_mb  qkvo 4.00  workspace 0.00  device_used 6.00  score_matrix 0.02
+mem,f3b,1,4096,128,4.00,0.00,6.00,0.02
+csv,f3b,1,4096,128,-,-,-,0.7045,3.0,6.333e-08,PASS
+mem_mb  qkvo 4.00  workspace 0.01  device_used 6.00  score_matrix 0.02
+mem,fused,1,4096,128,4.00,0.01,6.00,0.02
+csv,fused,1,4096,128,-,-,-,0.0297,70.6,4.872e-09,PASS
+csv,v0,1,16384,128,0.1464,0.9329,0.3696,1.4500,5.8,5.861e-08,PASS
+csv,v1,1,16384,128,0.0573,0.0164,0.2908,0.3656,22.9,6.159e-08,PASS
+csv,v4m,1,16384,128,0.0819,0.0082,0.5591,0.6492,12.9,6.159e-08,PASS
+csv,v6,1,16384,128,0.0829,0.0082,0.4116,0.5036,16.7,6.159e-08,PASS
+mem_mb  qkvo 16.00  workspace 0.00  device_used 18.00  score_matrix 0.06
+mem,f1,1,16384,128,16.00,0.00,18.00,0.06
+csv,f1,1,16384,128,-,-,-,1.2278,6.8,2.286e-08,PASS
+mem_mb  qkvo 16.00  workspace 0.00  device_used 18.00  score_matrix 0.06
+mem,f2,1,16384,128,16.00,0.00,18.00,0.06
+csv,f2,1,16384,128,-,-,-,1.2797,6.6,3.624e-09,PASS
+mem_mb  qkvo 16.00  workspace 0.02  device_used 18.00  score_matrix 0.06
+mem,f2s,1,16384,128,16.00,0.02,18.00,0.06
+csv,f2s,1,16384,128,-,-,-,0.0595,140.9,3.416e-09,PASS
+mem_mb  qkvo 16.00  workspace 0.00  device_used 18.00  score_matrix 0.06
+mem,f3a,1,16384,128,16.00,0.00,18.00,0.06
+csv,f3a,1,16384,128,-,-,-,2.3191,3.6,7.634e-08,PASS
+mem_mb  qkvo 16.00  workspace 0.00  device_used 18.00  score_matrix 0.06
+mem,f3b,1,16384,128,16.00,0.00,18.00,0.06
+csv,f3b,1,16384,128,-,-,-,2.8016,3.0,7.634e-08,PASS
+mem_mb  qkvo 16.00  workspace 0.02  device_used 18.00  score_matrix 0.06
+mem,fused,1,16384,128,16.00,0.02,18.00,0.06
+csv,fused,1,16384,128,-,-,-,0.0592,141.7,3.416e-09,PASS
+csv,v0,1,65536,128,0.5714,5.2070,2.8764,8.6598,3.9,3.777e-08,PASS
+csv,v1,1,65536,128,0.3625,0.0993,2.5457,3.0147,11.1,3.451e-08,PASS
+csv,v4m,1,65536,128,0.2970,0.0317,2.9041,3.2338,10.4,3.361e-08,PASS
+csv,v6,1,65536,128,0.3000,0.0317,1.9744,2.3089,14.5,3.361e-08,PASS
+mem_mb  qkvo 64.00  workspace 0.00  device_used 66.00  score_matrix 0.25
+mem,f2,1,65536,128,64.00,0.00,66.00,0.25
+csv,f2,1,65536,128,-,-,-,10.1650,3.3,2.503e-09,PASS
+mem_mb  qkvo 64.00  workspace 0.02  device_used 66.00  score_matrix 0.25
+mem,f2s,1,65536,128,64.00,0.02,66.00,0.25
+csv,f2s,1,65536,128,-,-,-,0.3574,93.9,1.814e-09,PASS
+mem_mb  qkvo 64.00  workspace 0.00  device_used 66.00  score_matrix 0.25
+mem,f3a,1,65536,128,64.00,0.00,66.00,0.25
+csv,f3a,1,65536,128,-,-,-,10.1089,3.3,3.503e-08,PASS
+mem_mb  qkvo 64.00  workspace 0.00  device_used 66.00  score_matrix 0.25
+mem,f3b,1,65536,128,64.00,0.00,66.00,0.25
+csv,f3b,1,65536,128,-,-,-,11.8272,2.8,3.503e-08,PASS
+mem_mb  qkvo 64.00  workspace 0.02  device_used 66.00  score_matrix 0.25
+mem,fused,1,65536,128,64.00,0.02,66.00,0.25
+csv,fused,1,65536,128,-,-,-,0.3574,93.9,1.814e-09,PASS
+## long sequences
+csv,v6,16384,16384,64,6.0457,9.2826,8.6774,24.0925,2852.3,1.044e-07,PASS
+mem_mb  qkvo 16.00  workspace 0.00  device_used 16.00  score_matrix 1024.00
+mem,f2,16384,16384,64,16.00,0.00,16.00,1024.00
+csv,f2,16384,16384,64,-,-,-,148.3868,463.1,7.129e-09,PASS
+mem_mb  qkvo 16.00  workspace 0.00  device_used 16.00  score_matrix 1024.00
+mem,f3a,16384,16384,64,16.00,0.00,16.00,1024.00
+csv,f3a,16384,16384,64,-,-,-,24.4460,2811.1,1.049e-07,PASS
+mem_mb  qkvo 16.00  workspace 0.00  device_used 16.00  score_matrix 1024.00
+mem,f3b,16384,16384,64,16.00,0.00,16.00,1024.00
+csv,f3b,16384,16384,64,-,-,-,15.1306,4541.7,1.049e-07,PASS
+mem_mb  qkvo 16.00  workspace 0.00  device_used 16.00  score_matrix 1024.00
+mem,f3c,16384,16384,64,16.00,0.00,16.00,1024.00
+csv,f3c,16384,16384,64,-,-,-,13.3622,5142.8,1.049e-07,PASS
+csv,v6,32768,32768,64,23.4373,39.2315,33.3363,96.8192,2839.1,8.787e-08,PASS
+mem_mb  qkvo 32.00  workspace 0.00  device_used 32.00  score_matrix 4096.00
+mem,f2,32768,32768,64,32.00,0.00,32.00,4096.00
+csv,f2,32768,32768,64,-,-,-,593.5664,463.1,5.576e-09,PASS
+mem_mb  qkvo 32.00  workspace 0.00  device_used 32.00  score_matrix 4096.00
+mem,f3a,32768,32768,64,32.00,0.00,32.00,4096.00
+csv,f3a,32768,32768,64,-,-,-,96.6451,2844.2,7.461e-08,PASS
+mem_mb  qkvo 32.00  workspace 0.00  device_used 32.00  score_matrix 4096.00
+mem,f3b,32768,32768,64,32.00,0.00,32.00,4096.00
+csv,f3b,32768,32768,64,-,-,-,63.4849,4329.8,7.461e-08,PASS
+mem_mb  qkvo 32.00  workspace 0.00  device_used 32.00  score_matrix 4096.00
+mem,f3c,32768,32768,64,32.00,0.00,32.00,4096.00
+csv,f3c,32768,32768,64,-,-,-,52.5076,5235.0,7.461e-08,PASS
+v6 N=65536: no result (exit 1): CUDA error out of memory at <repo>\final project\memopt\common.cuh:39
+f2 N=65536: skipped, one call predicted 2374 ms > 1500 ms (Windows TDR)
+mem_mb  qkvo 64.00  workspace 0.00  device_used 64.00  score_matrix 16384.00
+mem,f3a,65536,65536,64,64.00,0.00,64.00,16384.00
+csv,f3a,65536,65536,64,-,-,-,386.1194,2847.6,8.506e-08,PASS
+mem_mb  qkvo 64.00  workspace 0.00  device_used 64.00  score_matrix 16384.00
+mem,f3b,65536,65536,64,64.00,0.00,64.00,16384.00
+csv,f3b,65536,65536,64,-,-,-,244.9009,4489.6,8.506e-08,PASS
+mem_mb  qkvo 64.00  workspace 0.00  device_used 64.00  score_matrix 16384.00
+mem,f3c,65536,65536,64,64.00,0.00,64.00,16384.00
+csv,f3c,65536,65536,64,-,-,-,209.0066,5260.7,8.506e-08,PASS
+v6 N=131072: no result (exit 1): CUDA error out of memory at <repo>\final project\memopt\common.cuh:39
+f2 N=131072: skipped, one call predicted 9497 ms > 1500 ms (Windows TDR)
+f3a N=131072: skipped, one call predicted 1544 ms > 1500 ms (Windows TDR)
+mem_mb  qkvo 128.00  workspace 0.00  device_used 128.00  score_matrix 65536.00
+mem,f3b,131072,131072,64,128.00,0.00,128.00,65536.00
+csv,f3b,131072,131072,64,-,-,-,1018.3649,4318.7,7.231e-08,PASS
+mem_mb  qkvo 128.00  workspace 0.00  device_used 128.00  score_matrix 65536.00
+mem,f3c,131072,131072,64,128.00,0.00,128.00,65536.00
+csv,f3c,131072,131072,64,-,-,-,881.2390,4990.8,7.231e-08,PASS
+busy_samples 308  sm_mhz min 1935 avg 2417 max 2550  max_power_w 80.4  max_temp_c 87

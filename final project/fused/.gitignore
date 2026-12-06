@@ -1,0 +1,8 @@
+/fused
+fused-*.out
+fused-*.err
+clocks-*.csv
+long.tmp
+/fused.exe
+*.exp
+*.lib
