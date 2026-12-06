@@ -95,22 +95,6 @@ bash ncu_local.sh 2>&1 | tee results/<name>.txt   # Nsight Compute counters
 - With Slurm, `sbatch run_euler.sh` and `sbatch ncu_euler.sh [versions]`
   do the same as one job each.
 
-**Building on Windows:** Git Bash, with `nvcc`
-(CUDA 13.3), the MSVC compiler of Visual Studio Build Tools 2022
-(`vcvars64.bat`) and `make` (here `mingw32-make`) on `PATH`, MSVC's
-directory before Git's `usr/bin` (Git has its own `link.exe`). Three
-things differ from Linux:
-
-- The host compiler is `cl`, so the Makefile passes `/O2 /W3` instead of
-  `-O3 -Wall` (`run_local.sh` does the same for `../memopt`); the device
-  code is compiled with the same flags.
-- `mingw32-make` cannot read a directory whose path has non-ASCII
-  characters; build from an ASCII path (a junction to the repo works).
-- A kernel that runs longer than about 2 s on a GPU that also drives a
-  display is killed by the driver (TDR). On Windows `sweep.sh` skips a
-  long-sequence run when the time of the previous N, times 4, is above
-  1.5 s, and says so in the output.
-
 Output of one run:
 
 ```
